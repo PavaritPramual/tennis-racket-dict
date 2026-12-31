@@ -1,6 +1,6 @@
 # Architecture
 
-The catalogue will be a static site. PostgreSQL will keep the working records and evidence on the developer's machine. Once a build is published, readers can browse it while that machine is offline. A correction will reach readers only after a new export, build and publication.
+The catalogue is a static site. PostgreSQL keeps the working records and evidence on the developer's machine. Once a build is published, readers can browse it while that machine is offline. A correction will reach readers only after a new export, build and publication.
 
 ## Repository foundation (v0.1.0)
 
@@ -16,7 +16,7 @@ The [migration runner](../scripts/database.ts) feeds versioned SQL to the Postgr
 
 ## Data flow
 
-The model and local [data pipeline](./DATA_PIPELINE.md) are implemented. Frontend development and deployment remain future stages in the [implementation plan](./IMPLEMENTATION_PLAN.md).
+The local [data pipeline](./DATA_PIPELINE.md) and frontend are implemented. Cloudflare preview and publication remain future stages in the [implementation plan](./IMPLEMENTATION_PLAN.md).
 
 | Stage | Runs where | Output and controls |
 | --- | --- | --- |
@@ -26,10 +26,16 @@ The model and local [data pipeline](./DATA_PIPELINE.md) are implemented. Fronten
 | Build (v0.4.0) | Local Astro build | Use [Astro prerendering](https://docs.astro.build/en/guides/on-demand-rendering/) to generate the alphabetical catalogue, edition HTML and search JSON from the same snapshot. Supply only public inputs so the build can run without database credentials. |
 | Serve (v0.5.0 preview, v1.0.0 public) | Cloudflare and the browser | Publish only the verified static output after approval. React reads the JSON in the browser for search, filters and List/Grid switching. No request needs a database connection or a live currency feed. |
 
+## Static build
+
+[The runner](../scripts/site.ts) validates one schema v1 snapshot for the entire build. The default mode reads the approved export. Demo mode reads fictional fixtures and writes a separate preview. No public directory is copied. The image endpoint emits only referenced assets. [Output checks](../scripts/verify-site.ts) compare the full projected index, expected paths and internal HTML references and scan for selected private and demo markers before rotating the output. The staging directory holds the previous build until the next attempt. These checks complement a manual rights and privacy review.
+
+Astro renders an alphabetical list of links as an HTML fallback. React loads the versioned index once, with all searches and filters applied in the browser. The URL carries the query, repeated filter parameters, order, view, selected ID and sidebar state. Per-tab storage records scroll position and focus for return navigation. Edition links remain independent of search state.
+
 ## Public output contract
 
 - Each exported edition produces one `/rackets/{editionId}/` page and one entry in `/data/v1/rackets.json`. Names, release years and product codes may change or overlap. Use the permanent ID for links, deduplication and navigation.
-- Apply the [catalogue rules](./PLAN.md) to both views. The index carries only approved search and display fields. Keep strung and unstrung measurements separate. Exclude unresolved values from the affected filter and keep missing numbers null.
+- Apply the [catalogue rules](./PLAN.md) to both views. The index is an array of [projected editions](../src/lib/catalog/search.ts) carrying only search and display fields. Numeric values remain nullable in the snapshot. Index labels include units or the explicit states **Unknown** and **Under review**. Only verified unstrung weights qualify for the weight filter.
 - The edition replaces the country-specific rows proposed in Planning R4. Keep market context with evidence and pricing. Omit country filters and market arrays from the index.
 - Only detail pages show prices. The [USD policy](./PRICING.md) supersedes ERD 02's original-currency display. Prefer official US launch MSRP. Accept direct manufacturer USD quotes only. Keep foreign amounts and rates private until a conversion provider and policy are approved. Show **Price unavailable** when evidence is insufficient.
 

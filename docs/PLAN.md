@@ -2,7 +2,7 @@
 
 Racket Index is an English-language tennis racket reference. A player can look up a frame by name or code, distinguish releases by year and colour, check the evidence for a specification and share a link to the exact edition.
 
-**v0.1.0 establishes the repository.** The following describes the planned catalogue. See the [implementation plan](./IMPLEMENTATION_PLAN.md) for milestones and checks.
+**v0.4.0 implements the catalogue locally.** See the [implementation plan](./IMPLEMENTATION_PLAN.md) for milestones and checks.
 
 ## Find an edition
 
@@ -33,7 +33,7 @@ Use a dark green header, off-white canvas (`#FCFDFB`), dark text (`#132E28`), gr
 
 Start with 16 px body text and 44 px touch targets. Use Segoe UI for names and Consolas for numeric specifications, with system fallbacks. Wrap long names and let the mobile grid collapse to one column. Keep focus visible and all controls usable by keyboard.
 
-## Planned acceptance checks
+## Catalogue acceptance checks
 
 Use synthetic editions for these checks. The design studies are layout references. Their illustrations, photos and sample values have no publication approval.
 
