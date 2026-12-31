@@ -1,6 +1,6 @@
 {
   "name": "tennis-racket-dict",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Racket Index, an edition-by-edition tennis racket reference.",
   "private": true,
   "type": "module",
@@ -8,6 +8,14 @@
     "node": ">=24.12.0 <25"
   },
   "scripts": {
+    "dev": "node scripts/site.ts dev",
+    "demo": "node scripts/site.ts dev --demo",
+    "build": "node scripts/site.ts build",
+    "build:demo": "node scripts/site.ts build --demo",
+    "preview": "node scripts/site.ts preview",
+    "preview:demo": "node scripts/site.ts preview --demo",
+    "check:site": "node scripts/site.ts check",
+    "test:e2e": "node --test tests/e2e/catalogue.test.ts",
     "setup": "node scripts/setup.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/unit/*.test.ts\"",
@@ -27,12 +35,21 @@
     "db:down": "docker compose down"
   },
   "dependencies": {
+    "@astrojs/react": "^7.1.12",
+    "astro": "^7.5.7",
     "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.0"
   }
 }

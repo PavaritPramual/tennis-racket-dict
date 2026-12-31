@@ -32,6 +32,6 @@ The [pipeline guide](./DATA_PIPELINE.md) covers the local v0.3.0 commands and [i
 
 ## First end-to-end scenario
 
-Start with a private fixture containing two releases that share a product code. Give them distinct IDs, colours and years. In the future test build, search the code, filter to the later year, switch views, open the profile and return. Expect one matching edition with the original selection and focus restored. Check the public export separately and require zero records from that private fixture.
+The [browser suite](../tests/e2e/catalogue.test.ts) uses two fictional releases with code `RI-101` and distinct IDs, colours and years. Search for the code and filter to the later year. Expect one edition in either view. Check that returning from a profile restores the selection, scroll position and focus. Verify approved output separately and require zero records from that private fixture.
 
 See [Product](./PLAN.md) for acceptance examples and [Architecture](./ARCHITECTURE.md) for the static build and publication boundary.

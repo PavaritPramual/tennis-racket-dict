@@ -1,0 +1,103 @@
+---
+import Page from '../../components/Page.astro'
+import { Logo } from '../../components/Logo.tsx'
+import { Facts, Paint } from '../../components/Frame.tsx'
+import { editions, demo } from '../../site/data.ts'
+import { project, pathFor, type Edition } from '../../lib/catalog/search.ts'
+import '../../styles/profile.css'
+
+export function getStaticPaths() {
+  return editions.map(edition=>({params:{editionId:edition.editionId},props:{edition}}))
+}
+
+interface Props { edition:Edition }
+const {edition:e}:Props = Astro.props
+const item = project(e)
+const others = editions.filter(other=>other.variantId===e.variantId && other.editionId!==e.editionId)
+  .map(project).sort((a,b)=>a.year.localeCompare(b.year))
+const names = {
+  weight:'Weight', head_size:'Head size', balance:'Balance', length:'Length',
+  swingweight:'Swingweight', stiffness:'Stiffness', beam:'Beam width',
+}
+const sources = [e.source,...e.images.map(i=>i.source),...e.measurements.flatMap(m=>m.sources),...e.patternSources]
+if (e.price) sources.push(e.price.source)
+const unique = [...new Map(sources.map(s=>[JSON.stringify(s),s])).values()]
+const number = (source:Edition['source'])=>unique.findIndex(s=>s.url===source.url && s.credit===source.credit)+1
+const tax = {included:'Tax included',excluded:'Tax excluded',unknown:'Tax basis unknown'}
+---
+<Page title={e.brand+' '+e.model+' — '+e.color+' '+item.year+' | Racket Index'}>
+  <header><div class="mast detail">
+    <Logo/>
+    <form class="search" action="/" role="search">
+      <svg width="22" height="22" aria-hidden="true" stroke="currentColor" stroke-width="1.7" fill="none">
+        <circle cx="9" cy="9" r="7"/><path d="M14 14l6 6"/>
+      </svg>
+      <input name="q" type="search" aria-label="Search rackets" placeholder="Search rackets by name or code"/>
+    </form>
+    <a class="back" href="/">← &nbsp; Back to results</a>
+  </div></header>
+  <main class="profile" id="main">
+    <div class="identity">
+      <div class="byline"><b>{e.brand}</b><span>{item.year}</span></div>
+      <h1>{e.model}</h1>
+      <Paint item={item}/>
+    </div>
+    <div class="gallery">
+      {e.images.length ? e.images.map((image,i)=>
+        <figure>
+          <div class="photo"><img src={image.path} alt={image.alt} loading={i===0?'eager':'lazy'}/></div>
+          <figcaption>{image.source.credit ?? 'Image source'} <a href={'#source-'+number(image.source)}>[{number(image.source)}]</a></figcaption>
+        </figure>) : <div class="photo">Photo unavailable</div>}
+    </div>
+    <Facts item={item}/>
+    <div class="specs">
+      <dl>
+        <div><dt>Release year <a href="#source-1">[1]</a></dt><dd>{item.year}</dd></div>
+        {e.productCodes.length>0 && <div><dt>Product codes</dt><dd>{e.productCodes.join(', ')}</dd></div>}
+        {e.limitedStatus==='limited' && <div><dt>Release type</dt><dd>Limited edition</dd></div>}
+        <div><dt>{e.price?.label ?? 'Launch price'}
+          {e.price && <a href={'#source-'+number(e.price.source)}> [{number(e.price.source)}]</a>}
+        </dt><dd>{e.price ? 'USD $'+(e.price.cents/100).toFixed(2) : 'Price unavailable'}
+          {e.price && <small>{tax[e.price.taxBasis]}</small>}
+        </dd></div>
+      </dl>
+      <h2>Frame specifications</h2>
+      <dl>
+        {e.measurements.map(m=><div>
+          <dt>{names[m.field]} {m.sources.map(s=><a href={'#source-'+number(s)}> [{number(s)}]</a>)}
+            <small>{m.condition==='unknown'?'Stringing condition unknown':m.condition==='strung'?'Strung':'Unstrung'}</small>
+          </dt>
+          <dd>{m.status==='under_review'?'Under review':m.value===null?'Unknown':m.value+' '+m.unit}</dd>
+        </div>)}
+        <div><dt>String pattern {e.patternSources.map(s=><a href={'#source-'+number(s)}> [{number(s)}]</a>)}
+          <small>Mains × crosses</small></dt><dd>{item.pattern}</dd></div>
+      </dl>
+      {others.length>0 && <section>
+        <h2>Other releases</h2>
+        {others.map(other=><a class="release" href={pathFor(other.editionId)}>
+          <Paint item={other}/><span>{other.year} &nbsp; →</span>
+        </a>)}
+      </section>}
+      <section>
+        <h2>Sources</h2>
+        <ol>
+          {unique.map((s,i)=><li id={'source-'+(i+1)}>
+            {demo ? s.credit : <a href={s.url}>{s.credit ?? new URL(s.url).hostname} ↗</a>}
+          </li>)}
+        </ol>
+      </section>
+    </div>
+  </main>
+<script>
+  try {
+    const ref = new URL(document.referrer)
+    if (ref.origin===location.origin && (ref.pathname==='/' || ref.pathname.startsWith('/rackets/'))) {
+      const saved = JSON.parse(sessionStorage.getItem('results') ?? 'null')
+      const search = ref.pathname==='/' ? ref.search : saved?.search
+      if (typeof search==='string' && (!search || search.startsWith('?'))) {
+        document.querySelector<HTMLAnchorElement>('.back')!.href = '/'+search+'#return'
+      }
+    }
+  } catch { /* Direct visits and restricted storage use the plain catalogue link. */ }
+</script>
+</Page>

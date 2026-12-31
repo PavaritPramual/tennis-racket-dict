@@ -1,0 +1,37 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { project, pathFor, results, options, parseState, encodeState, type Edition } from '../../src/lib/catalog/search.ts'
+
+const item: Edition = {
+  editionId:'9',variantId:'1',brand:'Alder',family:'Arc',model:'Arc 100 D',color:'Navy',releaseYear:2024,
+  editionName:null,limitedStatus:'standard',productCodes:['AB-02'],aliases:['Test D+'],
+  source:{url:'https://example.invalid',credit:null},pattern:{mains:18,crosses:19},
+  patternSources:[],patternUnderReview:false,measurements:[],images:[],
+  price:{currency:'USD',cents:11100,label:'Launch price',taxBasis:'unknown',source:{url:'https://example.invalid',credit:null}},
+}
+const a = project(item)
+const b = project({...item,editionId:'10',releaseYear:2025,color:'Mint'})
+const c = project({...item,editionId:'11',releaseYear:2025,color:'Blue',limitedStatus:'limited'})
+test('shared codes, suffixes, same-year releases and combined filters', () => {
+  const all = [a,b,c]
+  for (const q of ['AB02','Alder 100D','test d+','Arc 100 D']) assert.equal(results(all,q,{},'Brand A–Z').length,3)
+  assert.deepEqual(results(all,'AB-02',{year:['2025'],pattern:['18×19']},'Brand A–Z'),[c,b])
+  assert.deepEqual(results(all,'100D+',{},'Model A–Z'),[])
+  assert.equal(pathFor(project({...item,releaseYear:2020}).editionId),'/rackets/9/')
+  assert.equal('price' in a || 'source' in a,false)
+})
+test('strung, unresolved and unknown readings cannot enter unstrung filter', () => {
+  const measurement = {field:'weight',unit:'g',condition:'strung',status:'verified',value:300,sources:[item.source]} as const
+  const rows = (['strung','unknown','unstrung'] as const).map(condition => project({...item,
+    measurements:[{...measurement,condition,sources:[item.source]}]}))
+  const conflict = project({...item,patternUnderReview:true,
+    measurements:[{...measurement,condition:'unstrung',status:'under_review',sources:[item.source]}]})
+  assert.deepEqual(options([...rows,conflict],'weight'),['300 g'])
+  assert.deepEqual(results([...rows,conflict],'',{weight:['300 g']},'Brand A–Z'),[rows[2]])
+  assert.equal(conflict.pattern,'Under review')
+})
+test('view, query, selection, sort and multi-value filters round-trip through the URL', () => {
+  const state = parseState('?q=Arc&pick=10&brand=Alder&year=2024&year=2025&weight=garbage&sort=Newest+first&view=grid&hide=1',[a,b])
+  assert.deepEqual(state.filters.weight,[])
+  assert.deepEqual(parseState(encodeState(state),[a,b]),state)
+})

@@ -2,9 +2,26 @@
 
 An English-language tennis racket dictionary for identifying a release by model, year and colour, checking specifications against evidence and sharing a permanent edition link.
 
-**Data Pipeline v0.3.0** validates source files, stages evidence in PostgreSQL, records review decisions and exports an approved local snapshot. The catalogue UI and public website are later milestones. There is no storefront, account system or cart.
+**Catalogue Frontend v0.4.0** builds a static English catalogue with Astro, React and an edition-level JSON index. There is no storefront, account system or cart. PostgreSQL is only needed to prepare the approved snapshot.
+
+## Browse locally
+
+Use Node.js 24.12 or later in the 24.x line. Run `npm ci --ignore-scripts` on a fresh checkout. For an immediate design preview run `npm run demo` and open [the local demo](http://127.0.0.1:4322/). Search for `RI-101`, select 2025, change views and open the profile. These 21 fictional examples and original illustrations are for testing only.
+
+| Input | Development | Build | Serve a completed build |
+| --- | --- | --- | --- |
+| Approved snapshot | `npm run dev` | `npm run build` → `dist/` | `npm run preview` on port 4321 |
+| Synthetic preview | `npm run demo` | `npm run build:demo` → `.catalogue/preview/` | `npm run preview:demo` on port 4322 |
+
+Stop the current server with Ctrl+C before switching preview modes. Use the npm scripts so the selected snapshot is validated and copied once at startup. Restart after exporting new data. Approved mode needs the ignored `data/approved/catalogue.json` from the [pipeline](docs/DATA_PIPELINE.md). It accepts an empty list and fails on missing or invalid input. Place rights-cleared files for approved image paths in `data/approved/images/rackets/`. Only referenced images are built. Keep all of `.catalogue/` private.
+
+Run `npm run check`, `npm run check:site`, `npm run build:demo` and `npm run test:e2e` to check the frontend. Browser tests use local Chrome via Playwright. Set `BROWSER_CHANNEL` to `msedge` to use installed Edge instead. Run `npm run build` separately to validate approved output. No command publishes the site.
 
 Try `npm run data:validate -- tests/fixtures/intake.json` after installing dependencies. With Docker running, `npm run data:test` exercises the full workflow in isolated databases. Follow the [pipeline guide](docs/DATA_PIPELINE.md) for source intake, review and export.
+
+## Switching sessions
+
+Continue in the same checkout with one active writer. The agent checks Git and [HANDOFF.md](HANDOFF.md) before editing. No special prompt or command is needed to switch accounts on the same computer.
 
 ## Git Flow
 
@@ -45,11 +62,11 @@ npm run check
 
 This checks TypeScript and runs the Node test suite against temporary files. No database, network access during tests or local credentials are needed. The first install needs access to the npm registry.
 
-To run the same checks in a Linux container with Docker Engine running, use the following commands. The image contains only the check tooling and its inputs.
+The Linux check image runs the pipeline, catalogue model and unit checks. Run the UI checks and static builds on the host.
 
 ```sh
-docker build -t tennis-racket-dict:0.3.0 .
-docker run --rm --network none tennis-racket-dict:0.3.0
+docker build -t tennis-racket-dict:0.4.0 .
+docker run --rm --network none tennis-racket-dict:0.4.0
 ```
 
 ## Start a local PostgreSQL 18 instance
