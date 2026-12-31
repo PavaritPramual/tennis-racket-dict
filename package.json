@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/unit/*.test.ts\"",
     "check": "npm run typecheck && npm test",
+    "data:validate": "node scripts/pipeline.ts validate",
     "db:config": "docker compose config --quiet",
     "db:up": "docker compose up -d --wait --wait-timeout 90 db",
     "db:status": "docker compose ps",
@@ -21,10 +22,12 @@
     "db:down": "docker compose down"
   },
   "dependencies": {
+    "pg": "^8.23.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
     "typescript": "^6.0.0"
   }
 }
