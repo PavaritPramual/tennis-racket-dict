@@ -16,6 +16,7 @@
     "data:import": "node scripts/pipeline.ts import",
     "data:queue": "node scripts/pipeline.ts queue",
     "data:review": "node scripts/pipeline.ts review",
+    "data:export": "node scripts/pipeline.ts export",
     "data:test": "node --test tests/integration/pipeline.test.ts",
     "db:config": "docker compose config --quiet",
     "db:up": "docker compose up -d --wait --wait-timeout 90 db",

@@ -135,7 +135,8 @@ function migrateDevelopment() {
   const archive = development('pg_dump -w -Fc')
   writeFileSync(file, archive, { flag: 'wx', mode: 0o600 })
   console.log('Backup:', fileURLToPath(file))
-  isolated('pg_restore --no-owner --exit-on-error -d postgres', readFileSync(file))
+  // A single-database dump includes grants but excludes cluster-level roles.
+  isolated('createuser --no-login racket_snapshot_reader && pg_restore --no-owner --exit-on-error -d postgres', readFileSync(file))
   console.log('Backup restored in isolated PostgreSQL 18')
   process.stdout.write(development(psql, sql))
 }

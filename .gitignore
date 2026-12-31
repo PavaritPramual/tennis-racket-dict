@@ -11,6 +11,8 @@
 /private/
 /data/raw/
 /data/staging/
+/data/approved/catalogue.json
+/data/approved/*.tmp
 /backups/
 /pgdata/
 *.dump

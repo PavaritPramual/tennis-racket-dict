@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { inCluster } from './cluster.ts'
 import { importBatch } from '../../src/lib/catalog/import.ts'
 import { inspectQueue, reviewEvidence } from '../../src/lib/catalog/review.ts'
+import { readSnapshot } from '../../src/lib/catalog/snapshot.ts'
 
 const fixture = () => JSON.parse(readFileSync(new URL('../fixtures/intake.json',import.meta.url),'utf8'))
 const decision = (...actions: unknown[]) => ({reviewer:'Synthetic reviewer',reason:'Unit evidence',actions})
@@ -50,4 +51,102 @@ test('review is explicit, transactional and records revocations', async () => in
   assert.equal((await db.query('SELECT * FROM review_event')).rowCount,3)
   assert.equal((await db.query('SELECT public_export FROM edition')).rows[0].public_export,false)
   await assert.rejects(reviewEvidence(db,decision({type:'edition',editionId,decision:'pending',publicExport:true})))
+}))
+
+test('reviewed snapshot exposes only eligible evidence and keeps stable edition IDs', async () => inCluster(async db => {
+  const review = (...actions: unknown[]) => reviewEvidence(db,decision(...actions))
+  const approve = (editionId:string,claimId:string) => ({type:'claim',editionId,claimId,decision:'approved'})
+  const accept = async (data: ReturnType<typeof fixture>) => {
+    const {sourceId,batchId} = await importBatch(db,data)
+    const queue = (await inspectQueue(db)).filter(q => q.batch_id===batchId)
+    await review({type:'batch',batchId,status:'accepted'},{type:'rights',sourceId,status:'allowed'},
+      ...[...new Set(queue.map(q => q.row_id))].map(rowId => ({type:'row',rowId,status:'matched'})))
+    return {sourceId,queue}
+  }
+  const publish = async (data: ReturnType<typeof fixture>) => {
+    const {queue,sourceId} = await accept(data)
+    const {created} = await review(...queue.filter(q => q.field==='identity').map(q => ({type:'create',claimId:q.claim_id})))
+    const ids = created.map(c => c.editionId!)
+    for (const [index,editionId] of ids.entries()) {
+      const identityId = queue.filter(q => q.field==='identity')[index]!.claim_id
+      const applicable = queue.filter(q => q.field!=='identity' || q.claim_id===identityId)
+      await review(...applicable.map(q => approve(editionId,q.claim_id)),
+        {type:'edition',editionId,decision:'approved',publicExport:true})
+    }
+    return {ids,sourceId,queue}
+  }
+  await db.query('SET ROLE racket_snapshot_reader')
+  await assert.rejects(db.query('SELECT * FROM staging_row'), /permission denied/)
+  await assert.rejects(db.query('SELECT * FROM catalogue.evidence'), /permission denied/)
+  await db.query('RESET ROLE')
+  assert.equal((await readSnapshot(db)).editions.length,0)
+  const demo = fixture()
+  demo.rows[0].claims[0].value.variantKey = 'demo'
+  demo.rows[0].claims[1].value.variantKey = 'demo'
+  await publish(demo)
+  assert.equal((await readSnapshot(db)).editions.length,0)
+
+  const data = fixture()
+  data.source = {...data.source,key:'synthetic-public',usage:'candidate'}
+  const {ids,sourceId,queue} = await publish(data)
+  const editionId = ids[0]!
+  const first = async () => (await readSnapshot(db)).editions[0]!
+  const snapshot = await readSnapshot(db)
+  assert.deepEqual(snapshot.editions.map(e => e.editionId),ids)
+  assert.deepEqual(snapshot.editions.map(e => e.productCodes),[['SYN-01'],['SYN-01']])
+  assert.equal(snapshot.editions.filter(e => e.releaseYear===2025).length,1)
+  assert.deepEqual(snapshot,await readSnapshot(db))
+  assert.equal((await first()).price,null)
+  assert.equal((await first()).measurements.length,2)
+
+  const priceId = queue.find(q => q.field==='launch_price')!.claim_id
+  await review({type:'price',editionId,claimId:priceId,decision:'approved'})
+  assert.equal((await first()).price?.cents,19900)
+  assert.equal((await first()).price?.label,'US launch MSRP')
+  const {created} = await review({type:'image',editionId,sourceId,path:'/images/rackets/frame.webp',alt:'Synthetic frame'})
+  const assetId = created[0]!.assetId
+  assert.equal((await first()).images.length,0)
+  await review({type:'asset',assetId,permission:'allowed',decision:'approved'})
+  assert.equal((await first()).images.length,1)
+  await review({type:'asset',assetId,permission:'restricted',decision:'approved'})
+  assert.equal((await first()).images.length,0)
+
+  const more = fixture()
+  more.source = {...data.source,key:'supplement'}
+  const price = more.rows[1].claims[0]
+  more.rows = [{locator:'private-locator',claims:[
+    {item:'extra',field:'weight',value:'299',unit:'g',condition:'unstrung'},
+    {item:'other',field:'weight',value:'310',unit:'g',condition:'unknown'},
+    {item:'one',field:'mains',value:16},{item:'two',field:'crosses',value:19},
+    {...price,item:'foreign',currency:'JPY',country:'JP',amount:'77777'},
+    {...price,item:'fallback',country:'CA',priceType:'launch'},
+    {...price,item:'conflicting',amount:'201'},
+  ]}]
+  const supplement = await accept(more)
+  const find = (item:string) => supplement.queue.find(q => q.item_key===item)!.claim_id
+  await review(...supplement.queue.filter(q => q.item_key!=='conflicting').map(q => approve(editionId,q.claim_id)))
+  const changed = await first()
+  const weight = changed.measurements.find(m => m.condition==='unstrung')!
+  assert.equal(weight.value,null)
+  assert.equal(weight.status,'under_review')
+  assert.equal(changed.measurements.find(m => m.condition==='strung')?.value,315)
+  assert.equal(changed.measurements.find(m => m.condition==='unknown')?.value,310)
+  assert.equal(changed.pattern,null)
+  assert.equal(changed.price?.cents,19900)
+  assert.doesNotMatch(JSON.stringify(changed),/private-locator|Synthetic reviewer|77777|JPY|row_id|raw_record/)
+  await assert.rejects(review({type:'price',editionId,claimId:find('foreign'),decision:'approved'}))
+  await review({type:'price',editionId,claimId:find('fallback'),decision:'approved'})
+  assert.equal((await first()).price,null)
+  await review({type:'price',editionId,claimId:priceId,decision:'approved'},approve(editionId,find('conflicting')))
+  assert.equal((await first()).price,null)
+  await review({...approve(editionId,find('conflicting')),decision:'rejected'},
+    {...approve(editionId,find('extra')),decision:'rejected'})
+  assert.equal((await first()).price?.cents,19900)
+  assert.equal((await first()).measurements.find(m => m.condition==='unstrung')?.value,300)
+  await review({...approve(editionId,priceId),decision:'rejected'})
+  assert.equal((await first()).price,null)
+  await review({...approve(editionId,queue.find(q => q.field==='identity')!.claim_id),decision:'rejected'})
+  assert.deepEqual((await readSnapshot(db)).editions.map(e => e.editionId),[ids[1]])
+  await review({type:'rights',sourceId,status:'restricted'})
+  assert.equal((await readSnapshot(db)).editions.length,0)
 }))
