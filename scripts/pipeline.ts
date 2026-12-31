@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { parseEnv } from 'node:util'
+import { fileURLToPath } from 'node:url'
+import { readSnapshot, saveSnapshot } from '../src/lib/catalog/snapshot.ts'
 import { Client } from 'pg'
 import { importBatch } from '../src/lib/catalog/import.ts'
 import { parseBatch } from '../src/lib/catalog/input.ts'
@@ -17,7 +19,7 @@ function localClient() {
 
 const [command, file] = process.argv.slice(2)
 try {
-  if (!file && command !== 'queue') throw new Error('Provide a JSON file')
+  if (!file && command !== 'queue' && command !== 'export') throw new Error('Provide a JSON file')
   const input: unknown = file ? JSON.parse(readFileSync(file,'utf8')) : undefined
   if (command === 'validate') {
     const data = parseBatch(input)
@@ -29,6 +31,10 @@ try {
       if (command === 'import') console.log(await importBatch(db,input))
       else if (command === 'review') console.log(await reviewEvidence(db,input))
       else if (command === 'queue') console.log(JSON.stringify(await inspectQueue(db),null,2))
+      else if (command === 'export') {
+        const path = fileURLToPath(new URL('../data/approved/catalogue.json',import.meta.url))
+        console.log({path,editions:saveSnapshot(path,await readSnapshot(db))})
+      }
       else throw new Error('Unknown pipeline command')
     } finally { await db.end() }
   }
