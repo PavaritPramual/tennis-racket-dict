@@ -1,0 +1,28 @@
+{
+  "name": "tennis-racket-dict",
+  "version": "0.1.0",
+  "description": "Racket Index, an edition-by-edition tennis racket reference.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0 <25"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"tests/unit/*.test.ts\"",
+    "check": "npm run typecheck && npm test",
+    "db:config": "docker compose config --quiet",
+    "db:up": "docker compose up -d --wait --wait-timeout 90 db",
+    "db:status": "docker compose ps",
+    "db:check": "docker compose exec -T db sh /opt/racket/check-db.sh",
+    "db:down": "docker compose down"
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.0"
+  }
+}

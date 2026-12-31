@@ -1,0 +1,30 @@
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.pfx
+
+# Private data and database backups
+/private/
+/data/raw/
+/data/staging/
+/backups/
+/pgdata/
+*.dump
+*.backup
+*.sql.gz
+
+# Generated files and local tooling
+node_modules/
+.astro/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

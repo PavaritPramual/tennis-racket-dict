@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!.env.example
+!scripts/
+!scripts/setup.ts
+!src/
+!src/lib/
+!src/lib/local-config.ts
+!tests/
+!tests/unit/
+!tests/unit/*.test.ts

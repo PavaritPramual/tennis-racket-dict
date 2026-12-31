@@ -1,0 +1,24 @@
+name: tennis-racket-dict
+
+services:
+  db:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-tennis_racket_dict}
+      POSTGRES_USER: ${POSTGRES_USER:-racket_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run setup or set POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./scripts/check-db.sh:/opt/racket/check-db.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  pgdata:
