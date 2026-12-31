@@ -2,6 +2,12 @@
 
 Explain work to the project owner in Thai unless asked otherwise. Write repository documentation and UI copy in English. Read [the implementation plan](docs/IMPLEMENTATION_PLAN.md) and the relevant design document before changing scope. Check the working tree and preserve existing edits.
 
+## Session handoff
+
+At session start, read [HANDOFF.md](HANDOFF.md) and verify the current checkout, branch, commit and pending work before editing. For account switches, use one writer at a time. If interrupted, preserve the active branch, staged changes and unfinished files. Check the latest user instruction and actual files before resuming.
+
+Resume directly from the local project and the latest available conversation. Do not require the owner to paste a handoff or run a command. Maintain the short checkpoint in HANDOFF.md with related changes at milestones or material decisions. Keep secrets and private data out of the note.
+
 ## Software Engineering Principles
 
 - Prioritise correctness, readability and maintainability. Keep designs proportional to the problem (KISS).

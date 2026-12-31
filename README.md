@@ -6,6 +6,10 @@ An English-language tennis racket dictionary for identifying a release by model,
 
 Try `npm run data:validate -- tests/fixtures/intake.json` after installing dependencies. With Docker running, `npm run data:test` exercises the full workflow in isolated databases. Follow the [pipeline guide](docs/DATA_PIPELINE.md) for source intake, review and export.
 
+## Switching sessions
+
+Continue in the same checkout with one active writer. The agent checks Git and [HANDOFF.md](HANDOFF.md) before editing. No special prompt or command is needed to switch accounts on the same computer.
+
 ## Git Flow
 
 Keep two long-lived branches. `main` holds the last verified release and `develop` integrates work for the next milestone. Create other branches as needed.
