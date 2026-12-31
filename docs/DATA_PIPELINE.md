@@ -1,0 +1,76 @@
+# Data pipeline
+
+Version 0.3.0 is a local, curator-operated pipeline. It takes one versioned JSON document per source, preserves each assertion in PostgreSQL and writes a single approved snapshot for the future site builder. It does not fetch websites, determine rights automatically, publish a site or convert currencies.
+
+## Start here
+
+Use Node 24.12+ in the 24.x line. Follow the [database setup](../README.md#start-a-local-postgresql-18-instance) first. The database commands expect the project's local Compose service, its matching ignored `.env`, and migrations 001–003. A clean database exports an empty array. Run these commands from the repository root.
+
+| Command | Result |
+| --- | --- |
+| `npm run data:validate -- tests/fixtures/intake.json` | Offline shape and unit check, counts and normalised content hash. No database writes. |
+| `npm run data:test` | Real PostgreSQL integration tests using synthetic evidence in disposable containers with random loopback ports. No project volume. |
+| `npm run data:import -- ../private/source.json` | One staged batch or the existing batch ID on a repeat. |
+| `npm run data:queue` | Local IDs, source keys, row locators, claim fields, linked editions and latest claim decisions. This output is private. |
+| `npm run data:review -- ../private/review.json` | Apply a curator's instructions in one transaction. Returns newly created edition or asset IDs. |
+| `npm run data:export` | Validate and replace `data/approved/catalogue.json` locally, including when the approved set is empty. |
+
+The `../private/` paths are examples for authorised local inputs outside Git. Keep the inputs and review files for audit. Compare the queue against the exact source file and the cited document before making a decision. For large imports, take and verify a database backup first. The [fixture](../tests/fixtures/intake.json) is for tests only. Run the test suite to try it without inserting examples into the development catalogue.
+
+## Intake contract
+
+Start with the [Zod schema](../src/lib/catalog/input.ts). Extra fields fail validation. Use only material permitted for local storage. The pipeline retains validated rows in private staging, including their locators. It cannot infer a licence from a URL.
+
+- Set `schemaVersion` to 1. A source has a curator-assigned lowercase hyphenated `key`, `usage` (`candidate` or `internal_demo`), `kind` (`manufacturer`, `rate_provider`, `other`), publisher, public HTTP(S) citation URL without login or query parameters, document version and optional credit. A candidate still needs explicit permission. Never reclassify demo material by changing its key.
+- Reuse a key only for the same capture context. The importer compares source metadata and rejects changes under that key. The digest covers parsed rows sorted by locator, then item and field. Reordering rows or JSON keys cannot duplicate a batch. Changes to assertions create a new staged batch. Review old links explicitly when replacing evidence.
+- Each row has a distinct `locator` and a nonempty `claims` array. Give each observation an `item` key. A field may occur once per item. Split repeated measurements into separate items. Omit missing facts. Unresolved rows can stay in staging without editions.
+- `identity` contains a complete, curator-resolved hierarchy and colourway as in the fixture. Use null for an unknown release year or edition name. Never turn a scheduled launch into an observed release. Preserve suffixes, variant keys and meaningful edition names.
+- `alias` and `product_code` hold text. Use integer `mains` and `crosses` on the same item. A partial pattern cannot be combined with another observation.
+- Supply measurements as positive decimal strings with explicit `condition` of `strung`, `unstrung` or `unknown`. Optional statistic, method and sample describe the observation. Units are `head_size` in in², `weight` in g, `length` in in, `balance` from the butt and `beam` in mm, `swingweight` in kg·cm² and `stiffness` in RA. Convert to these units before intake only if supported by evidence.
+- Only manufacturer sources may provide `launch_price`. Use a positive amount string, three-letter currency, two-letter country, price year, tax basis and price type. A `launch_date` needs a country and ISO date. A rate provider can record `fx_rate` with an ISO date, currency, quoteCurrency, quantity and amount. Foreign evidence is retained privately. See [Pricing](PRICING.md).
+
+## Review workflow
+
+Each review file is a strict object with a reviewer, reason and nonempty actions array. Use database IDs as quoted decimal strings. The numbers below illustrate the format. Substitute IDs from your own queue and apply only the actions justified by the evidence.
+
+```json
+{
+  "reviewer": "Example curator",
+  "reason": "Source and item matched to the original release notice",
+  "actions": [
+    {"type":"rights","sourceId":"12","status":"allowed"},
+    {"type":"batch","batchId":"21","status":"accepted"},
+    {"type":"row","rowId":"31","status":"matched"},
+    {"type":"create","claimId":"41"}
+  ]
+}
+```
+
+1. Review source rights (`pending`, `allowed`, `restricted`), batch status (`staged`, `accepted`, `rejected`) and row match (`pending`, `matched`, `ambiguous`, `rejected`). Each gate is independent. These controls store current state. Retain reviewer files as their history.
+2. Use `create` once on an identity claim for a genuinely new edition. The edition starts private with a pending identity link. For an existing edition use a `claim` decision on its ID. Shared claims need a separate link decision for every edition. Product code equality alone cannot establish identity.
+3. Inspect the new ID. Approve the identity link, each supported claim and the edition independently. For instance, a subsequent file could contain the following decisions.
+
+```json
+{
+  "reviewer": "Example curator",
+  "reason": "Verified edition and applicability of each cited field",
+  "actions": [
+    {"type":"claim","editionId":"51","claimId":"41","decision":"approved"},
+    {"type":"claim","editionId":"51","claimId":"42","decision":"approved"},
+    {"type":"price","editionId":"51","claimId":"42","decision":"approved"},
+    {"type":"edition","editionId":"51","decision":"approved","publicExport":true}
+  ]
+}
+```
+
+4. Use a `price` action only for a linked manufacturer USD launch claim. The price decision and claim approval must both be current. A conflicting top-tier price, missing rights or a lower-priority selection suppresses the amount. A foreign quote cannot be selected through this CLI.
+5. To register an image, use an `image` action with `editionId`, `sourceId`, `path` such as `/images/rackets/example.webp` and `alt`. An `asset` action takes the returned `assetId`, `permission` and `decision`. Image permission and source rights must both be allowed. Only references are exported. The site build must verify the actual file separately.
+6. Decisions are `pending`, `approved` or `rejected`. The latest event for an edition, claim link, selected price or asset wins. Revoke an edition with a rejection and `publicExport: false`. Repeat export after any change. A revoked claim for one edition leaves another edition's link intact.
+
+## Output boundary
+
+The CLI opens a repeatable-read, read-only transaction and switches to the no-login role `racket_snapshot_reader` for the four approved views in the `catalogue` schema. It uses the existing local admin login to establish the session. This role restriction applies to the export queries only. Do not give the site builder a database login. For a restore into a fresh cluster, provision the NOLOGIN role before restoring the dump's grants. Migration 003 creates it during normal initial setup on the project's dedicated cluster.
+
+Only a matched, approved identity exactly corresponding to a public edition can reach the snapshot. Internal sources are excluded even after approval. Unresolved numeric conflicts for a field and stringing condition have null values and `under_review`. Keep differing conditions separate. The future search index must use only verified unstrung weights and exclude prices. The detail page can use a non-null USD price in integer cents or show **Price unavailable**. An empty snapshot is valid.
+
+The exporter validates the public field list before replacing the file in the same directory. Failed validation preserves the previous file, which can be stale after a revocation. Stop downstream builds on failure. Generated snapshots, source files, local credentials and database backups stay outside commits.

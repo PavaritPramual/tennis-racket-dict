@@ -2,6 +2,16 @@
 
 Version numbers follow the [project's Semantic Versioning policy](docs/IMPLEMENTATION_PLAN.md#versioning). Dates use YYYY-MM-DD.
 
+## 0.3.0 - 2026-12-31
+
+### Data Pipeline
+
+- Added a strict JSON intake format, transactional imports, duplicate detection and an evidence review queue.
+- Added independent edition, claim, price and image decisions. Only approved, rights-cleared candidate evidence reaches the snapshot.
+- Added a read-only export with measurement conflict handling and direct manufacturer USD prices. Historical conversions stay disabled.
+- Added migrations 002 and 003. Run `npm run db:migrate` on the dedicated Compose cluster before using the pipeline. The snapshot role is local to that cluster.
+- Added isolated PostgreSQL tests for rollback, review history, revocations, internal fixtures and public output.
+
 ## 0.2.0 - 2026-12-31
 
 ### Database Schema & Migrations

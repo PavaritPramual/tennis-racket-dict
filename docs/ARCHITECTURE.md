@@ -16,7 +16,7 @@ The [migration runner](../scripts/database.ts) feeds versioned SQL to the Postgr
 
 ## Data flow
 
-The model is in place. Import, export, frontend development and deployment remain future stages in the [implementation plan](./IMPLEMENTATION_PLAN.md).
+The model and local [data pipeline](./DATA_PIPELINE.md) are implemented. Frontend development and deployment remain future stages in the [implementation plan](./IMPLEMENTATION_PLAN.md).
 
 | Stage | Runs where | Output and controls |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ The model is in place. Import, export, frontend development and deployment remai
 - Each exported edition produces one `/rackets/{editionId}/` page and one entry in `/data/v1/rackets.json`. Names, release years and product codes may change or overlap. Use the permanent ID for links, deduplication and navigation.
 - Apply the [catalogue rules](./PLAN.md) to both views. The index carries only approved search and display fields. Keep strung and unstrung measurements separate. Exclude unresolved values from the affected filter and keep missing numbers null.
 - The edition replaces the country-specific rows proposed in Planning R4. Keep market context with evidence and pricing. Omit country filters and market arrays from the index.
-- Only detail pages show prices. The [USD policy](./PRICING.md) supersedes ERD 02's original-currency display. Prefer official US launch MSRP. A conversion requires a manufacturer launch price and verifiable historical rate. Keep original amounts and quotes private. Show **Price unavailable** when evidence is insufficient.
+- Only detail pages show prices. The [USD policy](./PRICING.md) supersedes ERD 02's original-currency display. Prefer official US launch MSRP. Accept direct manufacturer USD quotes only. Keep foreign amounts and rates private until a conversion provider and policy are approved. Show **Price unavailable** when evidence is insufficient.
 
 ## Release checks and recovery
 
