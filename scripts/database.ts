@@ -73,6 +73,33 @@ function isolated(script: string, input: string | Buffer) {
   process.stdout.write(result)
 }
 
+function testDatabase() {
+  const sql = migrateSql()
+  const cases = read('tests/integration/catalogue.sql')
+  isolated(`
+    cat > /tmp/verify.sql
+    export PGOPTIONS='-c plpgsql.check_asserts=on'
+    run_sql() { psql -X -q -v ON_ERROR_STOP=1 -f "$1"; }
+    sed '/^COMMIT;$/q' /tmp/verify.sql > /tmp/apply.sql
+    sed 's|^COMMIT;$|SELECT 1 / 0; COMMIT;|' /tmp/apply.sql > /tmp/fail.sql
+    if run_sql /tmp/fail.sql 2>/tmp/rollback.log; then exit 1; fi
+    grep -q 'division by zero' /tmp/rollback.log
+    test "$(psql -XAt -c "SELECT to_regclass('public.brand') IS NULL AND to_regclass('migration.applied') IS NULL")" = t
+    echo 'Failed migration left no tables or history'
+    run_sql /tmp/verify.sql
+    sed -E 's/[a-f0-9]{64}/tampered/g' /tmp/apply.sql > /tmp/changed.sql
+    if run_sql /tmp/changed.sql 2>/tmp/changed.log; then exit 1; fi
+    grep -q 'Applied migration changed' /tmp/changed.log
+    echo 'Checksum drift rejected'
+    pg_dump -Fc -f /tmp/test.dump postgres
+    createdb restored
+    pg_restore --exit-on-error -d restored /tmp/test.dump
+    test "$(psql -XAt -d restored -c 'SELECT count(*) FROM edition')" = 2
+    test "$(psql -XAt -d restored -c 'SELECT count(*) FROM migration.applied')" = ${migrations.length}
+    echo 'Restored catalogue and migration history'
+  `, sql + sql + cases)
+}
+
 function development(command: string, input?: string) {
   return docker(['compose', 'exec', '-T', 'db', 'sh', '-ec',
     'export PGPASSWORD="$POSTGRES_PASSWORD" PGHOST=127.0.0.1 PGUSER="$POSTGRES_USER" PGDATABASE="$POSTGRES_DB"\n' +
@@ -114,6 +141,7 @@ function migrateDevelopment() {
 }
 
 switch (process.argv[2]) {
+  case 'test': testDatabase(); break
   case 'migrate': migrateDevelopment(); break
-  default: throw new Error('Expected migrate')
+  default: throw new Error('Expected test or migrate')
 }

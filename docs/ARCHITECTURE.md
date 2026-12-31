@@ -12,7 +12,7 @@ Keep three checks distinct. A valid Compose configuration proves the definition 
 
 ## Database schema (v0.2.0)
 
-The [migration runner](../scripts/database.ts) feeds versioned SQL to the PostgreSQL client in the Compose service. An advisory transaction lock serialises schema changes. See the [database design](./DATABASE.md) for evidence boundaries.
+The [migration runner](../scripts/database.ts) feeds versioned SQL to the PostgreSQL client in the Compose service. An advisory transaction lock serialises schema changes. The isolated integration test uses an ephemeral PostgreSQL 18 server with a private Unix socket. See the [database design](./DATABASE.md) for evidence boundaries.
 
 ## Data flow
 

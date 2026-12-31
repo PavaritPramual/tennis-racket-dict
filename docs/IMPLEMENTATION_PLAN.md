@@ -19,7 +19,7 @@ During 0.x, increment the minor version for each milestone or incompatible contr
 
 ## Schema review record
 
-The v0.2.0 [design review](./DATABASE.md) records the source sample, assumptions and chosen representation. Confirm the following again when source structures or database targets change.
+The v0.2.0 [design review](./DATABASE.md) records the source sample, assumptions and chosen representation. The [integration suite](../tests/integration/catalogue.sql) exercises the migration with private synthetic data. Confirm the following again when source structures or database targets change.
 
 1. Review representative, permitted source structures against the [database proposal](./DATABASE.md). Challenge every candidate key and functional dependency with duplicate labels, shared product codes, repeated observations and the same claim applied to multiple editions.
 2. Resolve the physical representation of price selection and rate evidence. Keep original amounts and currencies private. Confirm the proposed observation window, rounding and provider before implementing [historical conversions](./PRICING.md).

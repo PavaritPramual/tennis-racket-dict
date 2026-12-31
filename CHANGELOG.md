@@ -8,6 +8,7 @@ Version numbers follow the [project's Semantic Versioning policy](docs/IMPLEMENT
 
 - Added PostgreSQL 18 tables for edition identity, source evidence, assets, original launch amounts, historical rates and review history. Changing a price selection starts a fresh review.
 - Added transactional SQL migrations with checksums, local backups and a restore check before applying changes.
+- Added an isolated integration suite covering constraint failures, rollback, repeat execution and restoration.
 - Recorded the source sample review, 3NF assumptions and project engineering principles.
 
 ## 0.1.0 - 2026-12-31

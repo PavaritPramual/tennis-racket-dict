@@ -44,15 +44,17 @@ npm run db:check
 - `db:up` starts the database and waits for readiness. `db:status` shows the actual port mapping and health.
 - `db:check` connects over TCP inside the container and requires PostgreSQL major version 18. To verify host routing separately with a local PostgreSQL client, use `psql -X -h 127.0.0.1 -p 5432 -U racket_admin -d tennis_racket_dict -W -c "SELECT version()"`, substituting your chosen host port and local settings. Verify the port mapping first.
 
-### Apply the schema
+### Test and apply the schema
 
-Run these commands from the repository root with Docker running. Verify the port and target before applying changes to the running Compose service.
+Run these commands from the repository root with Docker running. The first uses an isolated cluster and needs no local database credentials. The second applies changes to the running Compose service. Verify the port and target before running it.
 
 ```sh
+npm run db:test
 docker compose port db 5432
 npm run db:migrate
 ```
 
+- `db:test` checks transactional rollback, repeated migration, checksum drift, data constraints, price review and a backup restore using synthetic records. The test container has no network access or project volume.
 - `db:migrate` targets only the Compose database `tennis_racket_dict`. It refuses an unmanaged, nonempty public schema. Before applying new SQL it writes a custom dump under `../backups/` outside Git and checks restoration in a separate cluster. This local tool buffers dumps up to 64 MiB. For larger datasets adopt a streaming backup procedure before migrating.
 - Successful migrations record a checksum in `migration.applied`. Keep applied files unchanged and add a new numbered SQL file for each change. A failed migration transaction rolls back. For recovery after a committed change, restore the matching dump into a separate empty database, check it and confirm cutover before replacing any existing data.
 
@@ -94,4 +96,4 @@ When finished, `npm run db:down` stops the service and keeps its named volume. R
 | [Working agreements](AGENTS.md) | Ownership and review rules |
 | [Changelog](CHANGELOG.md) | Version history |
 
-The [catalogue migration](db/migrations/001_catalogue.sql) runs through the [database script](scripts/database.ts). The repository contains no approved racket data.
+The [catalogue migration](db/migrations/001_catalogue.sql) runs through the [database script](scripts/database.ts). See the [integration cases](tests/integration/catalogue.sql) for synthetic examples. The repository contains no approved racket data.

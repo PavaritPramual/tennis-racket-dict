@@ -16,6 +16,7 @@
     "db:up": "docker compose up -d --wait --wait-timeout 90 db",
     "db:status": "docker compose ps",
     "db:check": "docker compose exec -T db sh /opt/racket/check-db.sh",
+    "db:test": "node scripts/database.ts test",
     "db:migrate": "node scripts/database.ts migrate",
     "db:down": "docker compose down"
   },
