@@ -2,6 +2,15 @@
 
 Version numbers follow the [project's Semantic Versioning policy](docs/IMPLEMENTATION_PLAN.md#versioning). Dates use YYYY-MM-DD.
 
+## 0.4.0 - 2027-01-01
+
+### Catalogue Frontend
+
+- Added the Club Green List and Grid with search, specification filters, sorting, responsive previews and keyboard navigation.
+- Added static Profile A pages with permanent edition links, conditions, citations, other releases and manufacturer USD launch prices.
+- Added the versioned JSON index, a static 404 page and empty, missing evidence and network error states.
+- Added an isolated synthetic preview, output checks and browser tests. Reuse the v0.3.0 snapshot format without a database migration.
+
 ## 0.3.0 - 2026-12-31
 
 ### Data Pipeline
