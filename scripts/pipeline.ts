@@ -1,11 +1,34 @@
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { parseEnv } from 'node:util'
+import { Client } from 'pg'
+import { importBatch } from '../src/lib/catalog/import.ts'
 import { parseBatch } from '../src/lib/catalog/input.ts'
+
+function localClient() {
+  const env = parseEnv(readFileSync(new URL('../.env', import.meta.url),'utf8'))
+  const address = execFileSync('docker',['compose','port','db','5432'],{encoding:'utf8'}).trim()
+  if (env.POSTGRES_DB !== 'tennis_racket_dict' || !env.POSTGRES_PASSWORD || !env.POSTGRES_USER ||
+      address !== '127.0.0.1:' + env.POSTGRES_PORT) throw new Error('Check local Compose database and port')
+  return new Client({ database:env.POSTGRES_DB, host:'127.0.0.1', port:Number(env.POSTGRES_PORT),
+    user:env.POSTGRES_USER,password:env.POSTGRES_PASSWORD,ssl:false,connectionTimeoutMillis:5000 })
+}
 
 const [command, file] = process.argv.slice(2)
 try {
-  if (command !== 'validate' || !file) throw new Error('Usage: npm run data:validate -- <batch.json>')
-  const data = parseBatch(JSON.parse(readFileSync(file,'utf8')))
-  console.log({ rows: data.rows.length, claims: data.rows.reduce((n,r) => n + r.claims.length, 0), hash: data.hash })
+  if (!file) throw new Error('Provide a JSON file')
+  const input: unknown = JSON.parse(readFileSync(file,'utf8'))
+  if (command === 'validate') {
+    const data = parseBatch(input)
+    console.log({ rows: data.rows.length, claims: data.rows.reduce((n,r) => n + r.claims.length, 0), hash: data.hash })
+  } else {
+    const db = localClient()
+    await db.connect()
+    try {
+      if (command === 'import') console.log(await importBatch(db,input))
+      else throw new Error('Unknown pipeline command')
+    } finally { await db.end() }
+  }
 } catch (error) {
   console.error(error instanceof SyntaxError ? 'Invalid JSON' : (error as Error).message)
   process.exitCode = 1
