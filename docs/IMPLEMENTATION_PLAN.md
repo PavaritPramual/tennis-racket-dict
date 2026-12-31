@@ -26,6 +26,10 @@ The v0.2.0 [design review](./DATABASE.md) records the source sample, assumptions
 3. Record any necessary decompositions and the final 3NF reasoning. Specify uniqueness, foreign keys, review targets, deletion rules and transactional invariants. Check that a changed selection cannot inherit old approval.
 4. Confirm the intended database, port and volume before applying SQL. Use a dedicated instance and a tested restore procedure for any existing data.
 
+## Data pipeline delivery
+
+The [pipeline guide](./DATA_PIPELINE.md) covers the local v0.3.0 commands and [integration tests](../tests/integration/pipeline.test.ts). Manufacturer prices must be quoted in USD. Exchange rates and foreign amounts remain private while provider approval is outstanding. v0.4.0 consumes the validated snapshot, including the empty state.
+
 ## First end-to-end scenario
 
 Start with a private fixture containing two releases that share a product code. Give them distinct IDs, colours and years. In the future test build, search the code, filter to the later year, switch views, open the profile and return. Expect one matching edition with the original selection and focus restored. Check the public export separately and require zero records from that private fixture.

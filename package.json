@@ -1,6 +1,6 @@
 {
   "name": "tennis-racket-dict",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Racket Index, an edition-by-edition tennis racket reference.",
   "private": true,
   "type": "module",

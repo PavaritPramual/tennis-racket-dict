@@ -72,7 +72,7 @@ For intake, a curator assigns one stable `source.intake_key` per document versio
 
 The [migration](../db/migrations/001_catalogue.sql) enforces linked evidence, numeric and currency constraints, identity keys and review history. A price row represents a selection for review. The `current_price_review` view exposes the latest decision. It does not grant publication rights. Store separate numeric measurements or pattern components as distinct claims and record the source unit when supplied. The ingestion layer must validate each raw field and its meaning.
 
-The future pipeline must verify source authenticity, rights, measurement applicability, conflicts, US MSRP priority, FX availability and public field selection. Recheck approvals and evidence after editorial corrections. Do not export directly from these tables.
+In v0.3.0 curators verify source authenticity, rights and applicability through the [pipeline](./DATA_PIPELINE.md). Export checks current approvals, field selection, conflicting numeric values and US MSRP priority. FX stays private. The snapshot role reads only four projection views. Recheck approvals and evidence after editorial corrections. Do not export directly from base tables.
 
 ## Acceptance cases across milestones
 
