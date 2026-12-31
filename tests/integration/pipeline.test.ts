@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { inCluster } from './cluster.ts'
 import { importBatch } from '../../src/lib/catalog/import.ts'
+import { inspectQueue, reviewEvidence } from '../../src/lib/catalog/review.ts'
 
 const fixture = () => JSON.parse(readFileSync(new URL('../fixtures/intake.json',import.meta.url),'utf8'))
+const decision = (...actions: unknown[]) => ({reviewer:'Synthetic reviewer',reason:'Unit evidence',actions})
 
 test('real PostgreSQL intake, idempotence and rollback', async () => inCluster(async db => {
   const data = fixture()
@@ -28,4 +30,24 @@ test('real PostgreSQL intake, idempotence and rollback', async () => inCluster(a
   assert.equal(next.duplicate,false)
   data.rows[0].claims[2].value = "Frame's new code"
   assert.notEqual((await importBatch(db,data)).batchId,next.batchId)
+}))
+
+test('review is explicit, transactional and records revocations', async () => inCluster(async db => {
+  await importBatch(db,fixture())
+  const queue = await inspectQueue(db)
+  assert.equal(queue.length,6)
+  const claimId = queue.find(q => q.field === 'identity')!.claim_id
+  const create = {type:'create',claimId}
+  const {created} = await reviewEvidence(db,decision(create))
+  const editionId = created[0]!.editionId
+  await assert.rejects(reviewEvidence(db,decision(create)),/already linked/)
+  const approve = {type:'claim',editionId,claimId,decision:'approved'}
+  await assert.rejects(reviewEvidence(db,decision(approve,{type:'batch',batchId:'99',status:'accepted'})), /target/)
+  assert.equal((await inspectQueue(db)).find(q => q.claim_id===claimId)!.decision,'pending')
+  await reviewEvidence(db,decision(approve))
+  await reviewEvidence(db,decision({...approve,decision:'rejected'}))
+  assert.equal((await inspectQueue(db)).find(q => q.claim_id===claimId)!.decision,'rejected')
+  assert.equal((await db.query('SELECT * FROM review_event')).rowCount,3)
+  assert.equal((await db.query('SELECT public_export FROM edition')).rows[0].public_export,false)
+  await assert.rejects(reviewEvidence(db,decision({type:'edition',editionId,decision:'pending',publicExport:true})))
 }))

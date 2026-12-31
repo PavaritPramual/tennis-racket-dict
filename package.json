@@ -14,6 +14,8 @@
     "check": "npm run typecheck && npm test",
     "data:validate": "node scripts/pipeline.ts validate",
     "data:import": "node scripts/pipeline.ts import",
+    "data:queue": "node scripts/pipeline.ts queue",
+    "data:review": "node scripts/pipeline.ts review",
     "data:test": "node --test tests/integration/pipeline.test.ts",
     "db:config": "docker compose config --quiet",
     "db:up": "docker compose up -d --wait --wait-timeout 90 db",
