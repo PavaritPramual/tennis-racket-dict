@@ -4,6 +4,7 @@ import { parseEnv } from 'node:util'
 import { Client } from 'pg'
 import { importBatch } from '../src/lib/catalog/import.ts'
 import { parseBatch } from '../src/lib/catalog/input.ts'
+import { inspectQueue, reviewEvidence } from '../src/lib/catalog/review.ts'
 
 function localClient() {
   const env = parseEnv(readFileSync(new URL('../.env', import.meta.url),'utf8'))
@@ -16,8 +17,8 @@ function localClient() {
 
 const [command, file] = process.argv.slice(2)
 try {
-  if (!file) throw new Error('Provide a JSON file')
-  const input: unknown = JSON.parse(readFileSync(file,'utf8'))
+  if (!file && command !== 'queue') throw new Error('Provide a JSON file')
+  const input: unknown = file ? JSON.parse(readFileSync(file,'utf8')) : undefined
   if (command === 'validate') {
     const data = parseBatch(input)
     console.log({ rows: data.rows.length, claims: data.rows.reduce((n,r) => n + r.claims.length, 0), hash: data.hash })
@@ -26,6 +27,8 @@ try {
     await db.connect()
     try {
       if (command === 'import') console.log(await importBatch(db,input))
+      else if (command === 'review') console.log(await reviewEvidence(db,input))
+      else if (command === 'queue') console.log(JSON.stringify(await inspectQueue(db),null,2))
       else throw new Error('Unknown pipeline command')
     } finally { await db.end() }
   }
