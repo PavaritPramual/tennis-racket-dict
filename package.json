@@ -8,6 +8,13 @@
     "node": ">=24.12.0 <25"
   },
   "scripts": {
+    "dev": "node scripts/site.ts dev",
+    "demo": "node scripts/site.ts dev --demo",
+    "build": "node scripts/site.ts build",
+    "build:demo": "node scripts/site.ts build --demo",
+    "preview": "node scripts/site.ts preview",
+    "preview:demo": "node scripts/site.ts preview --demo",
+    "check:site": "node scripts/site.ts check",
     "setup": "node scripts/setup.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/unit/*.test.ts\"",
@@ -41,6 +48,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "playwright": "^1.66.1",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.0"
   }
 }

@@ -23,6 +23,10 @@
 node_modules/
 .astro/
 dist/
+/.catalogue/
+/output/playwright/
+/.playwright-cli/
+/data/approved/images/
 coverage/
 *.log
 *.tsbuildinfo
