@@ -6,7 +6,7 @@ Show one USD launch price on the edition detail page when supported. Otherwise s
 
 1. Require a manufacturer launch document that covers the exact model, release, colourway and special edition. A product code alone can match multiple editions. Exclude retail listings, discounts, subsequent price changes and prices borrowed from other releases.
 2. Prefer the official US launch MSRP in USD. Use **US launch MSRP** only when the manufacturer identifies it as a suggested retail price. No exchange rate is required.
-3. Otherwise consider a documented manufacturer launch price for that edition. Prefer evidence from the original launch market when comparing fallback candidates. A direct USD quote uses **Launch price**. A non-USD quote requires a verifiable historical conversion. Label the result **Launch price (converted to USD)**, identify it as an estimate and show the rate date.
+3. In v0.3.0 the only fallback is a documented manufacturer launch price quoted directly in USD. Label it **Launch price**. Store non-USD prices and rate observations privately. Conversion is disabled pending provider approval.
 4. If equally preferred evidence conflicts, hold the price for review. When evidence, permission or a required rate is missing, return a null price. Never substitute zero, today's rate or the newest available listing.
 
 ## Internal record
@@ -15,7 +15,7 @@ Keep the original positive decimal amount, currency, country, tax basis (include
 
 For conversion retain the rate provider, source version and locator, observation date, base and quote currencies, quoted quantity and original positive rate. In a rate claim, `quantity` units of `currency` equal `amount` units of `quote_currency`. Changing any selected evidence requires a fresh price review. See the [claim and selection model](./DATABASE.md).
 
-## Proposed conversion rule
+## Future conversion proposal (disabled)
 
 The previous foundation draft proposed the following date window and rounding rule. Confirm both against the selected rate source before implementing the pipeline. No provider has been selected.
 
@@ -27,11 +27,11 @@ The previous foundation draft proposed the following date window and rounding ru
 
 ## Public output
 
-The detail page may use approved integer USD cents formatted as `USD 123.45`, the applicable label, tax basis, observation date for conversions and permitted citations. Keep prices out of the catalogue search index. Exclude original foreign amounts, raw quotes, private source records and review history from public HTML and JSON.
+The detail page may use approved integer USD cents formatted as `USD 123.45`, the applicable label, tax basis and permitted citations. Keep prices out of the catalogue search index. Exclude original foreign amounts, raw quotes, private source records and review history from public HTML and JSON.
 
 ## Planned acceptance cases
 
-Synthetic examples describe policy decisions. They do not represent racket prices or live exchange rates.
+Synthetic examples describe policy decisions. All conversion cases are future targets. In v0.3.0 a foreign price alone always yields **Price unavailable**.
 
 | Input | Expected result |
 | --- | --- |

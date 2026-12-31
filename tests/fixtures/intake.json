@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "key": "synthetic-v1", "usage": "internal_demo", "publisher": "Example Factory",
+    "kind": "manufacturer", "url": "https://example.invalid/releases", "version": "1"
+  },
+  "rows": [
+    {
+      "locator": "sheet-1",
+      "claims": [
+        { "item": "blue", "field": "identity", "value": {
+          "brandSlug": "example", "brand": "Example", "family": "Test", "generation": "First",
+          "variantKey": "frame", "model": "Test Frame", "color": "Blue",
+          "releaseYear": 2024, "editionName": null, "limitedStatus": "standard"
+        }},
+        { "item": "red", "field": "identity", "value": {
+          "brandSlug": "example", "brand": "Example", "family": "Test", "generation": "First",
+          "variantKey": "frame", "model": "Test Frame", "color": "Red",
+          "releaseYear": 2025, "editionName": null, "limitedStatus": "limited"
+        }},
+        { "item": "both", "field": "product_code", "value": "SYN-01" },
+        { "item": "a", "field": "weight", "value": "300", "unit": "g", "condition": "unstrung" },
+        { "item": "b", "field": "weight", "value": "315", "unit": "g", "condition": "strung" }
+      ]
+    },
+    {
+      "locator": "sheet-2",
+      "claims": [
+        { "item": "msrp", "field": "launch_price", "amount": "199.00", "currency": "USD",
+          "country": "US", "priceYear": 2024, "priceType": "msrp", "taxBasis": "excluded" }
+      ]
+    }
+  ]
+}

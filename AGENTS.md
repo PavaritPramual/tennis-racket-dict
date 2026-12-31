@@ -23,9 +23,13 @@ Assign disjoint files before parallel work. Use additional agents only when requ
 | Tennis Domain & Data | `docs/DATABASE.md`, `docs/PRICING.md` | Evidence review and explicitly approved public data in `data/approved/` |
 | Main Agent | Root files, `docs/IMPLEMENTATION_PLAN.md`, scripts, library code, tests and integration review | Configuration, `src/pages/index.astro`, `src/pages/rackets/`, `tests/integration/` and final checks |
 
-## Local commits
+## Git Flow and local commits
+
+Follow the [branch workflow](README.md#git-flow). Check the current branch and working tree before editing. Start each independent change on a short-lived `feature/<topic>` branch from `develop`. Continue an existing task on its own branch. Reserve `main` for verified releases and hotfixes.
 
 After completing and verifying each distinct piece of work, make a local Git commit using the configured Git identity. Review the staged diff first and include only changes for that task. Use a concise English Conventional Commit subject. Preserve unrelated edits and any existing staged work. Report the commit hash and verification results. Push only when the project owner explicitly requests it.
+
+When the whole feature is ready and review requirements are satisfied, merge it into `develop` with `git merge --no-ff`. Verify the integrated result and leave `develop` checked out. Keep unfinished work on its task branch. Create release and hotfix branches only when the corresponding work begins.
 
 ## Review boundaries
 

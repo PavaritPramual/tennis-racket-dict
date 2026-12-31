@@ -9,7 +9,7 @@ const read = (path: string) => readFileSync(new URL(path, root), 'utf8').replace
 const migrations = readdirSync(new URL('db/migrations/', root)).filter(name => name.endsWith('.sql')).sort()
 
 // All migration text is trusted, version-controlled SQL. Only the ledger is outside public.
-function migrateSql() {
+export function migrateSql() {
   if (!migrations.length) throw new Error('No migrations found')
   const steps = migrations.map(name => {
     if (!/^\d{3}_[a-z0-9_]+\.sql$/.test(name)) throw new Error('Invalid migration name')
@@ -135,12 +135,13 @@ function migrateDevelopment() {
   const archive = development('pg_dump -w -Fc')
   writeFileSync(file, archive, { flag: 'wx', mode: 0o600 })
   console.log('Backup:', fileURLToPath(file))
-  isolated('pg_restore --no-owner --exit-on-error -d postgres', readFileSync(file))
+  // A single-database dump includes grants but excludes cluster-level roles.
+  isolated('createuser --no-login racket_snapshot_reader && pg_restore --no-owner --exit-on-error -d postgres', readFileSync(file))
   console.log('Backup restored in isolated PostgreSQL 18')
   process.stdout.write(development(psql, sql))
 }
 
-switch (process.argv[2]) {
+if (import.meta.main) switch (process.argv[2]) {
   case 'test': testDatabase(); break
   case 'migrate': migrateDevelopment(); break
   default: throw new Error('Expected test or migrate')

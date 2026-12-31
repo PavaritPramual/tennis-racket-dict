@@ -1,6 +1,6 @@
 {
   "name": "tennis-racket-dict",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Racket Index, an edition-by-edition tennis racket reference.",
   "private": true,
   "type": "module",
@@ -12,6 +12,12 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/unit/*.test.ts\"",
     "check": "npm run typecheck && npm test",
+    "data:validate": "node scripts/pipeline.ts validate",
+    "data:import": "node scripts/pipeline.ts import",
+    "data:queue": "node scripts/pipeline.ts queue",
+    "data:review": "node scripts/pipeline.ts review",
+    "data:export": "node scripts/pipeline.ts export",
+    "data:test": "node --test tests/integration/pipeline.test.ts",
     "db:config": "docker compose config --quiet",
     "db:up": "docker compose up -d --wait --wait-timeout 90 db",
     "db:status": "docker compose ps",
@@ -21,10 +27,12 @@
     "db:down": "docker compose down"
   },
   "dependencies": {
+    "pg": "^8.23.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
     "typescript": "^6.0.0"
   }
 }

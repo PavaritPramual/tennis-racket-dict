@@ -2,7 +2,37 @@
 
 An English-language tennis racket dictionary for identifying a release by model, year and colour, checking specifications against evidence and sharing a permanent edition link.
 
-**Database Schema & Migrations v0.2.0** adds the local PostgreSQL catalogue schema. Data ingestion, search and the public site are later milestones. There is no storefront, account system or cart.
+**Data Pipeline v0.3.0** validates source files, stages evidence in PostgreSQL, records review decisions and exports an approved local snapshot. The catalogue UI and public website are later milestones. There is no storefront, account system or cart.
+
+Try `npm run data:validate -- tests/fixtures/intake.json` after installing dependencies. With Docker running, `npm run data:test` exercises the full workflow in isolated databases. Follow the [pipeline guide](docs/DATA_PIPELINE.md) for source intake, review and export.
+
+## Git Flow
+
+Keep two long-lived branches. `main` holds the last verified release and `develop` integrates work for the next milestone. Create other branches as needed.
+
+| Branch | Start from | Merge into | Purpose |
+| --- | --- | --- | --- |
+| `feature/<topic>` | `develop` | `develop` | One feature, documentation change or routine fix |
+| `release/<version>` | `develop` | `main`, then `develop` | Stabilise a milestone and align package metadata, lockfile and changelog |
+| `hotfix/<version>` | `main` | `main`, then `develop` | Correct an urgent defect in the released version |
+
+For example, start the input validation work for the [data pipeline](docs/IMPLEMENTATION_PLAN.md#delivery-sequence) from a clean working tree.
+
+```sh
+git status --short --branch
+git switch -c feature/validate-import-rows develop
+```
+
+Commit each verified part locally on that branch. When the entire change is ready, review the diff, run the relevant checks and complete any required review before merging.
+
+```sh
+git diff --stat develop...HEAD
+git switch develop
+git merge --no-ff feature/validate-import-rows -m "merge: integrate import row validation"
+git log --graph --oneline --decorate --all
+```
+
+Recheck the integrated result. For a release or hotfix, use a version such as `release/0.3.0` or `hotfix/0.2.1`. Merge the verified branch into `main` with `--no-ff`, then merge the same branch into `develop` so fixes reach the next milestone. If a release is already open, include the hotfix there as well. Tags such as `v0.3.0` identify release commits on `main`. Keep pushes and deployments separate from local merges.
 
 ## Run the checks
 
@@ -18,8 +48,8 @@ This checks TypeScript and runs the Node test suite against temporary files. No 
 To run the same checks in a Linux container with Docker Engine running, use the following commands. The image contains only the check tooling and its inputs.
 
 ```sh
-docker build -t tennis-racket-dict:0.2.0 .
-docker run --rm --network none tennis-racket-dict:0.2.0
+docker build -t tennis-racket-dict:0.3.0 .
+docker run --rm --network none tennis-racket-dict:0.3.0
 ```
 
 ## Start a local PostgreSQL 18 instance
@@ -92,8 +122,9 @@ When finished, `npm run db:down` stops the service and keeps its named volume. R
 | [Implementation plan](docs/IMPLEMENTATION_PLAN.md) | Milestones, versioning and verification |
 | [Architecture](docs/ARCHITECTURE.md) | Local review, approved snapshot, Astro, React and static Cloudflare delivery |
 | [Database design](docs/DATABASE.md) | Keys, dependencies, evidence and review constraints |
+| [Data pipeline](docs/DATA_PIPELINE.md) | Input format, decisions, restrictions and local snapshot |
 | [Pricing policy](docs/PRICING.md) | Manufacturer evidence, historical conversion and USD-only output |
 | [Working agreements](AGENTS.md) | Ownership and review rules |
 | [Changelog](CHANGELOG.md) | Version history |
 
-The [catalogue migration](db/migrations/001_catalogue.sql) runs through the [database script](scripts/database.ts). See the [integration cases](tests/integration/catalogue.sql) for synthetic examples. The repository contains no approved racket data.
+The [catalogue](db/migrations/001_catalogue.sql), [intake](db/migrations/002_intake.sql) and [snapshot](db/migrations/003_snapshot.sql) migrations run through the [database script](scripts/database.ts). See the [schema tests](tests/integration/catalogue.sql) and [pipeline tests](tests/integration/pipeline.test.ts) for synthetic examples. The repository contains no approved racket data.

@@ -24,7 +24,7 @@ Use the Profile A layout with a named colourway, year, model, edition image and 
 | Weight with a known stringing condition | Label **Strung weight** and **Unstrung weight** separately. Only describe a value as an average when the source does. |
 | Missing or conflicting specification | Show **Unknown** or **Under review**, respectively. Exclude the unresolved value from the affected filter. |
 | No rights-cleared photo of that edition | Show **Photo unavailable**. Keep the colour name visible. |
-| Manufacturer launch price | Display USD only on the detail page. Prefer official US launch MSRP and label supported historical conversions per the [pricing policy](./PRICING.md). |
+| Manufacturer launch price | Display direct USD quotes only on the detail page. Prefer official US launch MSRP per the [pricing policy](./PRICING.md). |
 | Insufficient price evidence | Show **Price unavailable**. The edition can still be listed. |
 
 ## Club Green
