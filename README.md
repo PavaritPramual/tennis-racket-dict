@@ -4,6 +4,34 @@ An English-language tennis racket dictionary for identifying a release by model,
 
 **Database Schema & Migrations v0.2.0** adds the local PostgreSQL catalogue schema. Data ingestion, search and the public site are later milestones. There is no storefront, account system or cart.
 
+## Git Flow
+
+Keep two long-lived branches. `main` holds the last verified release and `develop` integrates work for the next milestone. Create other branches as needed.
+
+| Branch | Start from | Merge into | Purpose |
+| --- | --- | --- | --- |
+| `feature/<topic>` | `develop` | `develop` | One feature, documentation change or routine fix |
+| `release/<version>` | `develop` | `main`, then `develop` | Stabilise a milestone and align package metadata, lockfile and changelog |
+| `hotfix/<version>` | `main` | `main`, then `develop` | Correct an urgent defect in the released version |
+
+For example, start the input validation work for the [data pipeline](docs/IMPLEMENTATION_PLAN.md#delivery-sequence) from a clean working tree.
+
+```sh
+git status --short --branch
+git switch -c feature/validate-import-rows develop
+```
+
+Commit each verified part locally on that branch. When the entire change is ready, review the diff, run the relevant checks and complete any required review before merging.
+
+```sh
+git diff --stat develop...HEAD
+git switch develop
+git merge --no-ff feature/validate-import-rows -m "merge: integrate import row validation"
+git log --graph --oneline --decorate --all
+```
+
+Recheck the integrated result. For a release or hotfix, use a version such as `release/0.3.0` or `hotfix/0.2.1`. Merge the verified branch into `main` with `--no-ff`, then merge the same branch into `develop` so fixes reach the next milestone. If a release is already open, include the hotfix there as well. Tags such as `v0.3.0` identify release commits on `main`. Keep pushes and deployments separate from local merges.
+
 ## Run the checks
 
 From the repository root, use Node.js 24.12 or newer in the 24.x line and npm. TypeScript runs directly in Node. The separate type check catches errors that type stripping cannot detect.
