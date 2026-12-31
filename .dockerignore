@@ -6,9 +6,14 @@
 !scripts/
 !scripts/setup.ts
 !scripts/database.ts
+!scripts/pipeline.ts
 !src/
 !src/lib/
 !src/lib/local-config.ts
+!src/lib/catalog/
+!src/lib/catalog/*.ts
 !tests/
+!tests/fixtures/
+!tests/fixtures/intake.json
 !tests/unit/
 !tests/unit/*.test.ts
