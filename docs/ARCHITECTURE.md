@@ -10,9 +10,13 @@ The database defaults to `127.0.0.1:5432`. The named volume mounts at `/var/lib/
 
 Keep three checks distinct. A valid Compose configuration proves the definition parses. [pg_isready](https://www.postgresql.org/docs/18/app-pg-isready.html) reports whether the server accepts connections. A SQL query verifies the selected database, user and server version from the client that ran it. A query inside the container leaves the host port untested.
 
+## Database schema (v0.2.0)
+
+The [migration runner](../scripts/database.ts) feeds versioned SQL to the PostgreSQL client in the Compose service. An advisory transaction lock serialises schema changes. See the [database design](./DATABASE.md) for evidence boundaries.
+
 ## Data flow
 
-The model, import, export, frontend development and deployment remain future stages in the [implementation plan](./IMPLEMENTATION_PLAN.md).
+The model is in place. Import, export, frontend development and deployment remain future stages in the [implementation plan](./IMPLEMENTATION_PLAN.md).
 
 | Stage | Runs where | Output and controls |
 | --- | --- | --- |

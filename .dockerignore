@@ -5,6 +5,7 @@
 !.env.example
 !scripts/
 !scripts/setup.ts
+!scripts/database.ts
 !src/
 !src/lib/
 !src/lib/local-config.ts

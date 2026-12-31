@@ -66,6 +66,12 @@ Allow different local launch dates for two colours covered by a single statement
 
 **Conclusion under these rules.** The listed determinants are candidate keys. Evidence context belongs to each assertion, permission to each asset use and credit to each source version. Rate observations are versioned source assertions. A date cannot determine an observation independently of its source, quote direction and quantity. Price year belongs to the price statement and local date belongs to a separate assertion. Asset reviews carry only the asset ID. Price reviews reference an immutable decision snapshot using the event ID. No remaining partial or transitive dependency on non-key facts is assumed. Recheck these assumptions when onboarding new sources.
 
+## Database and pipeline boundaries
+
+The [migration](../db/migrations/001_catalogue.sql) enforces linked evidence, numeric and currency constraints, identity keys and review history. A price row represents a selection for review. The `current_price_review` view exposes the latest decision. It does not grant publication rights. Store separate numeric measurements or pattern components as distinct claims and record the source unit when supplied. The ingestion layer must validate each raw field and its meaning.
+
+The future pipeline must verify source authenticity, rights, measurement applicability, conflicts, US MSRP priority, FX availability and public field selection. Recheck approvals and evidence after editorial corrections. Do not export directly from these tables.
+
 ## Acceptance cases across milestones
 
 | Scenario | Expected outcome |

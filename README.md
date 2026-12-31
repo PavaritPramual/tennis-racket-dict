@@ -2,7 +2,7 @@
 
 An English-language tennis racket dictionary for identifying a release by model, year and colour, checking specifications against evidence and sharing a permanent edition link.
 
-**Repository Foundation v0.1.0** provides local development checks, PostgreSQL configuration and the project plans. Data ingestion, search and the public site are later milestones. There is no storefront, account system or cart.
+**Database Schema & Migrations v0.2.0** adds the local PostgreSQL catalogue schema. Data ingestion, search and the public site are later milestones. There is no storefront, account system or cart.
 
 ## Run the checks
 
@@ -18,8 +18,8 @@ This checks TypeScript and runs the Node test suite against temporary files. No 
 To run the same checks in a Linux container with Docker Engine running, use the following commands. The image contains only the check tooling and its inputs.
 
 ```sh
-docker build -t tennis-racket-dict:0.1.0 .
-docker run --rm --network none tennis-racket-dict:0.1.0
+docker build -t tennis-racket-dict:0.2.0 .
+docker run --rm --network none tennis-racket-dict:0.2.0
 ```
 
 ## Start a local PostgreSQL 18 instance
@@ -44,6 +44,44 @@ npm run db:check
 - `db:up` starts the database and waits for readiness. `db:status` shows the actual port mapping and health.
 - `db:check` connects over TCP inside the container and requires PostgreSQL major version 18. To verify host routing separately with a local PostgreSQL client, use `psql -X -h 127.0.0.1 -p 5432 -U racket_admin -d tennis_racket_dict -W -c "SELECT version()"`, substituting your chosen host port and local settings. Verify the port mapping first.
 
+### Apply the schema
+
+Run these commands from the repository root with Docker running. Verify the port and target before applying changes to the running Compose service.
+
+```sh
+docker compose port db 5432
+npm run db:migrate
+```
+
+- `db:migrate` targets only the Compose database `tennis_racket_dict`. It refuses an unmanaged, nonempty public schema. Before applying new SQL it writes a custom dump under `../backups/` outside Git and checks restoration in a separate cluster. This local tool buffers dumps up to 64 MiB. For larger datasets adopt a streaming backup procedure before migrating.
+- Successful migrations record a checksum in `migration.applied`. Keep applied files unchanged and add a new numbered SQL file for each change. A failed migration transaction rolls back. For recovery after a committed change, restore the matching dump into a separate empty database, check it and confirm cutover before replacing any existing data.
+
+### Connect from pgAdmin 4 on Windows
+
+Keep the service running. Run `docker compose port db 5432` to find the published address. The example below uses `127.0.0.1:5433` alongside a Windows PostgreSQL service on 5432.
+
+1. In Object Explorer, right-click **Servers** and choose [Register > Server](https://www.pgadmin.org/docs/pgadmin4/9.15/connecting.html).
+2. Under **General**, enter `Tennis Racket Dictionary (Docker)` as the name. Leave existing servers unchanged.
+3. Under **Connection**, fill in the following fields and click **Save**.
+
+| Field | Value for this example |
+| --- | --- |
+| Host name/address | `127.0.0.1` |
+| Port | `5433` or the host port reported above |
+| Maintenance database | `tennis_racket_dict` |
+| Username | `racket_admin` |
+| Password | Copy just the value after `POSTGRES_PASSWORD=` in the local `.env`. Leave Save password off for temporary testing. |
+
+Expand **Databases > tennis_racket_dict** and open [Query Tool](https://www.pgadmin.org/docs/pgadmin4/9.15/query_tool.html). Run the following read-only check.
+
+```sql
+SELECT current_database(), current_user, inet_server_port(), version();
+```
+
+Expect `tennis_racket_dict`, `racket_admin`, port `5432` inside Docker and PostgreSQL 18. The host connects through the published port. After migration refresh **Schemas > public > Tables** to see the 13 catalogue tables. A new database has no catalogue records.
+
+When finished, `npm run db:down` stops the service and keeps its named volume. Run `npm run db:up` before reconnecting. The generated password remains valid until changed in PostgreSQL. Changing the file alone cannot reset an existing database password. Preserve the volume and its matching credentials.
+
 ## Project guide
 
 | File | Purpose |
@@ -55,3 +93,5 @@ npm run db:check
 | [Pricing policy](docs/PRICING.md) | Manufacturer evidence, historical conversion and USD-only output |
 | [Working agreements](AGENTS.md) | Ownership and review rules |
 | [Changelog](CHANGELOG.md) | Version history |
+
+The [catalogue migration](db/migrations/001_catalogue.sql) runs through the [database script](scripts/database.ts). The repository contains no approved racket data.
