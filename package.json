@@ -15,6 +15,7 @@
     "preview": "node scripts/site.ts preview",
     "preview:demo": "node scripts/site.ts preview --demo",
     "check:site": "node scripts/site.ts check",
+    "test:e2e": "node --test tests/e2e/catalogue.test.ts",
     "setup": "node scripts/setup.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/unit/*.test.ts\"",

@@ -148,7 +148,11 @@ function Browse({items}:{items:Item[]}) {
                   <span><span className="sr">Pattern </span>{item.pattern}</span>
                 </>}
               </button>
-              {picked && <Preview item={item}/>}
+              {picked && <>
+                <a href={pathFor(item.editionId)} className="direct primary"
+                  onClick={()=>remember(item.editionId)}>Open profile</a>
+                <Preview item={item}/>
+              </>}
             </div>
           })}
         </div>}
