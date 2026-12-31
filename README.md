@@ -2,7 +2,7 @@
 
 An English-language tennis racket dictionary for identifying a release by model, year and colour, checking specifications against evidence and sharing a permanent edition link.
 
-**Repository Foundation v0.1.0** provides local development checks and PostgreSQL configuration. Data ingestion, search and the public site are later milestones. There is no storefront, account system or cart.
+**Repository Foundation v0.1.0** provides local development checks, PostgreSQL configuration and the project plans. Data ingestion, search and the public site are later milestones. There is no storefront, account system or cart.
 
 ## Run the checks
 
@@ -43,3 +43,15 @@ npm run db:check
 - `db:config` checks the Compose definition without printing it. An empty password fails validation.
 - `db:up` starts the database and waits for readiness. `db:status` shows the actual port mapping and health.
 - `db:check` connects over TCP inside the container and requires PostgreSQL major version 18. To verify host routing separately with a local PostgreSQL client, use `psql -X -h 127.0.0.1 -p 5432 -U racket_admin -d tennis_racket_dict -W -c "SELECT version()"`, substituting your chosen host port and local settings. Verify the port mapping first.
+
+## Project guide
+
+| File | Purpose |
+| --- | --- |
+| [Product plan](docs/PLAN.md) | Club Green, List and Grid, filters and edition details |
+| [Implementation plan](docs/IMPLEMENTATION_PLAN.md) | Milestones, versioning and verification |
+| [Architecture](docs/ARCHITECTURE.md) | Local review, approved snapshot, Astro, React and static Cloudflare delivery |
+| [Database design](docs/DATABASE.md) | Keys, dependencies, evidence and review constraints |
+| [Pricing policy](docs/PRICING.md) | Manufacturer evidence, historical conversion and USD-only output |
+| [Working agreements](AGENTS.md) | Ownership and review rules |
+| [Changelog](CHANGELOG.md) | Version history |

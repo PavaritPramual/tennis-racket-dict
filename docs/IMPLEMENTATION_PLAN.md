@@ -1,0 +1,33 @@
+# Implementation plan
+
+## Versioning
+
+Use [Semantic Versioning](https://semver.org/) as `MAJOR.MINOR.PATCH` in package metadata and `vMAJOR.MINOR.PATCH` for release labels. Keep the package, lockfile and changelog aligned. A local version does not imply a Git tag, push or public release.
+
+During 0.x, increment the minor version for each milestone or incompatible contract change and document migration steps. Use patches for compatible fixes within a milestone. At 1.0.0 the supported public contracts are permanent edition URLs and the documented static index format. After 1.0.0 increment the major version for incompatible changes, the minor version for compatible features and the patch version for compatible corrections. Reset lower components to zero on a major or minor increment. Keep the index path version independent of the software version. Updating a factual record requires evidence review and a fresh snapshot, even when the software version stays the same.
+
+## Delivery sequence
+
+| Milestone | Deliverable | Verification before moving on |
+| --- | --- | --- |
+| v0.1.0 Repository Foundation | Local Git on `main`, ownership, plans, locked Node tooling, Dockerfile and PostgreSQL Compose definition | Install from the lockfile, type-check, run unit tests and the container image, check ignores and validate Compose. Record live SQL and host port checks separately. |
+| v0.2.0 Database Schema & Migrations | Reviewed PostgreSQL 18 schema, constraints and migrations | Complete the design review below first. Apply to an empty development database, check repeat runs, constraints, failed writes and a backup restore in isolation. |
+| v0.3.0 Data Pipeline | Source intake, Zod validation, staging, review history and an approved snapshot | Repeat an import without duplicates. Roll back a failed batch. Prove that internal-only data exports zero entries. Exercise revoked evidence, conflicting measurements and unavailable prices. |
+| v0.4.0 Catalogue Frontend | Static Astro pages, JSON index and React catalogue controls | Compare approved IDs to pages and index. Test shared codes, URL stability, filters, List and Grid, keyboard navigation and return position at 348 px, 390 px and desktop widths. |
+| v0.5.0 Cloudflare Preview | A reviewed static build on an authorised preview target | Inspect output for private data and image permissions before upload. With PostgreSQL offline, verify deep links, a missing URL, search and rollback to a known build. |
+| v1.0.0 Public Release | Public English catalogue after explicit release approval | Review accuracy, coverage gaps, attribution, accessibility, mobile performance and the recovery procedure. Smoke-test the public build after approval and publication. |
+
+## Schema review record
+
+The v0.2.0 [design review](./DATABASE.md) records the source sample, assumptions and chosen representation. Confirm the following again when source structures or database targets change.
+
+1. Review representative, permitted source structures against the [database proposal](./DATABASE.md). Challenge every candidate key and functional dependency with duplicate labels, shared product codes, repeated observations and the same claim applied to multiple editions.
+2. Resolve the physical representation of price selection and rate evidence. Keep original amounts and currencies private. Confirm the proposed observation window, rounding and provider before implementing [historical conversions](./PRICING.md).
+3. Record any necessary decompositions and the final 3NF reasoning. Specify uniqueness, foreign keys, review targets, deletion rules and transactional invariants. Check that a changed selection cannot inherit old approval.
+4. Confirm the intended database, port and volume before applying SQL. Use a dedicated instance and a tested restore procedure for any existing data.
+
+## First end-to-end scenario
+
+Start with a private fixture containing two releases that share a product code. Give them distinct IDs, colours and years. In the future test build, search the code, filter to the later year, switch views, open the profile and return. Expect one matching edition with the original selection and focus restored. Check the public export separately and require zero records from that private fixture.
+
+See [Product](./PLAN.md) for acceptance examples and [Architecture](./ARCHITECTURE.md) for the static build and publication boundary.
