@@ -4,6 +4,7 @@ Version numbers follow the [project's Semantic Versioning policy](docs/IMPLEMENT
 
 ## Unreleased
 
+- Avoid repeating the brand in combined labels when it is part of the documented model name.
 - Expanded the local review from 43 to 131 entries across 14 brands, including 25 museum specimens. Added a coverage report for tracking gaps as the catalogue grows.
 
 - Renamed the site to Racket Dict. Added family and length filters, numeric ranges, expandable exact values and compact layouts for entries without photos.

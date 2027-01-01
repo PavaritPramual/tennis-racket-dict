@@ -18,6 +18,12 @@ export type Item = ReturnType<typeof project>
 export const compare = new Intl.Collator('en', {numeric:true, sensitivity:'base'}).compare
 export const pathFor = (id:string) => '/rackets/' + id + '/'
 
+export function racketName({brand, model}: Pick<Edition, 'brand' | 'model'>) {
+  const prefix = brand.toLowerCase()
+  const name = model.toLowerCase()
+  return name === prefix || name.startsWith(prefix + ' ') ? model : brand + ' ' + model
+}
+
 function reading(values: Edition['measurements'], unit:string) {
   if (!values.length) return 'Unknown'
   const first = values[0]!

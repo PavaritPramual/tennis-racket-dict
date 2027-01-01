@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { project, pathFor, results, options, parseState, encodeState, type Edition } from '../../src/lib/catalog/search.ts'
+import { project, pathFor, racketName, results, options, parseState, encodeState, type Edition } from '../../src/lib/catalog/search.ts'
 
 const item: Edition = {
   editionId:'9',variantId:'1',brand:'Alder',family:'Arc',model:'Arc 100 D',color:'Navy',releaseYear:2024,
@@ -10,6 +10,12 @@ const item: Edition = {
   price:{currency:'USD',cents:11100,label:'Launch price',taxBasis:'unknown',source:{url:'https://example.invalid',credit:null}},
 }
 const a = project(item)
+test('combined labels keep an existing brand and distinguish longer words', () => {
+  assert.equal(racketName(a),'Alder Arc 100 D')
+  assert.equal(racketName({...a,model:'ALDER Classic'}),'ALDER Classic')
+  assert.equal(racketName({...a,model:'Alderwood'}),'Alder Alderwood')
+  assert.equal(racketName({...a,model:'Alder'}),'Alder')
+})
 const b = project({...item,editionId:'10',releaseYear:2025,color:'Mint'})
 const c = project({...item,editionId:'11',releaseYear:2025,color:'Blue',limitedStatus:'limited'})
 test('historical filters support open bounds, decimals, URL state and unresolved data',()=>{

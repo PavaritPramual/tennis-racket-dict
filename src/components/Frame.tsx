@@ -1,4 +1,4 @@
-import type { Item } from '../lib/catalog/search.ts'
+import { racketName, type Item } from '../lib/catalog/search.ts'
 
 export const swatches = new Map(Object.entries({
   'Olive Green':'#719982', 'Midnight Navy':'#293755', 'Clay Red':'#c84128',
@@ -19,7 +19,7 @@ export function Paint({item}:{item:Item}) {
 
 export function Photo({item}:{item:Item}) {
   return <span className="photo">{item.image ?
-    <img src={item.image} alt={item.brand+' '+item.model+' in '+item.color} loading="lazy"/> :
+    <img src={item.image} alt={racketName(item)+' in '+item.color} loading="lazy"/> :
     'Photo unavailable'}</span>
 }
 

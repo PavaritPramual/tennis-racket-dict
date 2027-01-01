@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { encodeState, fields, orders, parseState, pathFor, results, facets, numeric, setRange, units, type Item, type Sort } from '../lib/catalog/search.ts'
+import { encodeState, fields, orders, parseState, pathFor, racketName, results, facets, numeric, setRange, units, type Item, type Sort } from '../lib/catalog/search.ts'
 import { Logo } from './Logo.tsx'
 import { Facts, Paint, Photo } from './Frame.tsx'
 import { Choices, Drawer, toggle } from './Filters.tsx'
@@ -152,7 +152,7 @@ function Browse({items}:{items:Item[]}) {
                 onClick={()=>update({selected:picked?'':item.editionId})}>
                 {picked && <span className="tick" aria-hidden="true">✓</span>}
                 {grid && item.image && <Photo item={item}/>}
-                <span className="name"><b>{item.brand} {item.model}</b><Paint item={item}/></span>
+                <span className="name"><b>{racketName(item)}</b><Paint item={item}/></span>
                 <span className="year">{item.year}</span>
                 {grid ? <Facts item={item}/> : <>
                   <span><span className="sr">Head size </span>{item.head}</span>
