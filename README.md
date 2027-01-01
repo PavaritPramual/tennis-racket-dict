@@ -23,6 +23,10 @@ Try `npm run data:validate -- tests/fixtures/intake.json` after installing depen
 
 Run `npm run data:discover` to compare the pinned dataset with the current private catalogue. On a fresh checkout, use `npm run data:discover -- --without-catalogue` to collect names only. The [discovery guide](docs/DATA_PIPELINE.md#dataset-discovery) explains local CSV input and the generated `private/discovery/report.json`. These commands do not change PostgreSQL or the site.
 
+## Collect racket specifications
+
+Run `npm run data:collect` on the host to fetch and validate the two pinned specification datasets. Run discovery first for name comparisons. Inspect `private/collection/report.json` and the referenced candidate files. Use `npm run data:collect -- --offline` to repeat without network access. The [collector guide](docs/DATA_PIPELINE.md#automated-collectors) explains measurement conditions, attribution and review limits. No PostgreSQL writes or site changes occur during collection.
+
 ## Switching sessions
 
 Continue in the same checkout with one active writer. The agent checks Git and [HANDOFF.md](HANDOFF.md) before editing. No special prompt or command is needed to switch accounts on the same computer.

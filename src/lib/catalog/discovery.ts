@@ -6,7 +6,7 @@ import type { Edition } from './search.ts'
 type Reference = Pick<Edition, 'brand' | 'model' | 'aliases' | 'editionId'>
 const pair = z.tuple([label, label])
 const normal = (s:string) => s.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase()
-const keyFor = (brand:string, model:string) => JSON.stringify([normal(brand), normal(model)])
+export const keyFor = (brand:string, model:string) => JSON.stringify([normal(brand), normal(model)])
 
 function readNames(bytes:Uint8Array) {
   const text = new TextDecoder('utf-8', {fatal:true}).decode(bytes)
