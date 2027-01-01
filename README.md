@@ -1,4 +1,4 @@
-# Racket Index
+# Racket Dict
 
 An English-language tennis racket dictionary for identifying a release by model, year and colour, checking specifications against evidence and sharing a permanent edition link.
 
