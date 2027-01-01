@@ -16,6 +16,8 @@ Open directly on the alphabetical catalogue, sorted by brand and then model. Sta
 
 ## Read and share an edition
 
+The planned [Image Pipeline](./IMPLEMENTATION_PLAN.md#image-pipeline) supports multiple views per edition. Keep photographs and labelled illustrations distinguishable. A listing used for identification can remain private even when the edition is public.
+
 Give every verified release a stable `/rackets/{editionId}/` URL. A documented reissue in a later year or a limited colourway gets a separate entry even when specifications match. Retail carryover and delayed regional availability leave the count unchanged. Use the earliest confirmed year of actual release. Show **Unknown** if the year is unverified. Corrections to a name or year preserve the URL.
 
 Use the Profile A layout with a named colourway, year, model, edition image and key specifications first. Follow with measurements, conditions and source links. **Other releases** links to separate profiles of the same variant. **Back to results** restores the original search, filters, sort order, view, selection, scroll position and keyboard focus.

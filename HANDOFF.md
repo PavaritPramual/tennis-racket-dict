@@ -16,6 +16,8 @@ The agent checks [AGENTS.md](AGENTS.md), the latest request, `git status --short
 
 ## Next planned milestone
 
+The [Image Pipeline](docs/IMPLEMENTATION_PLAN.md#image-pipeline) is planned after edition matching. It covers private marketplace references, cleared photographs, community contributions, labelled renders and withdrawal checks. No image implementation or publication is included yet.
+
 v0.5.0 Data Pipeline v2 is in progress. [Dataset Import & Racket Discovery](docs/DATA_PIPELINE.md#dataset-discovery) is complete. The pinned input has 1,309 records across 24 brands and 1,294 distinct normalised names. Comparing with the 131-entry snapshot returned 50 possible matches and 1,244 unmatched names. Repeating `npm run data:discover` offline left the private report unchanged. No edition or rights decisions were made.
 
 [Automated collectors](docs/DATA_PIPELINE.md#automated-collectors) captured 476 source records and 2,629 candidate claims including 94 strung swingweights. Of these records, 114 overlapped 84 distinct discovery names. The private report is at `private/collection/report.json`. Both intake files passed validation and an offline repeat left the report unchanged. All 19 unit tests and five discovery and collector integration tests passed. The local and approved builds still contain 131 and zero editions respectively. No database import or publication took place.
