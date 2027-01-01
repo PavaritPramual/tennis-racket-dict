@@ -14,7 +14,8 @@ During 0.x, increment the minor version for each milestone or incompatible contr
 | v0.2.0 Database Schema & Migrations | Reviewed PostgreSQL 18 schema, constraints and migrations | Complete the design review below first. Apply to an empty development database, check repeat runs, constraints, failed writes and a backup restore in isolation. |
 | v0.3.0 Data Pipeline | Source intake, Zod validation, staging, review history and an approved snapshot | Repeat an import without duplicates. Roll back a failed batch. Prove that internal-only data exports zero entries. Exercise revoked evidence, conflicting measurements and unavailable prices. |
 | v0.4.0 Catalogue Frontend | Static Astro pages, JSON index and React catalogue controls | Compare approved IDs to pages and index. Test shared codes, URL stability, filters, List and Grid, keyboard navigation and return position at 348 px, 390 px and desktop widths. |
-| v0.5.0 Cloudflare Preview | A reviewed static build on an authorised preview target | Inspect output for private data and image permissions before upload. With PostgreSQL offline, verify deep links, a missing URL, search and rollback to a known build. |
+| v0.5.0 Data Pipeline v2 | Dataset discovery, automated collection, edition matching, measurement summaries and quality reports | Reproduce imports, review ambiguous identities, preserve independent evidence and verify that discovery alone cannot publish data. |
+| v0.6.0 Cloudflare Preview | A reviewed static build on an authorised preview target | Inspect output for private data and image permissions before upload. With PostgreSQL offline, verify deep links, a missing URL, search and rollback to a known build. |
 | v1.0.0 Public Release | Public English catalogue after explicit release approval | Review accuracy, coverage gaps, attribution, accessibility, mobile performance and the recovery procedure. Smoke-test the public build after approval and publication. |
 
 ## Schema review record
@@ -29,6 +30,16 @@ The v0.2.0 [design review](./DATABASE.md) records the source sample, assumptions
 ## Data pipeline delivery
 
 The [pipeline guide](./DATA_PIPELINE.md) covers the local v0.3.0 commands and [integration tests](../tests/integration/pipeline.test.ts). Manufacturer prices must be quoted in USD. Exchange rates and foreign amounts remain private while provider approval is outstanding. v0.4.0 consumes the validated snapshot, including the empty state.
+
+### Data Pipeline v2 work sequence
+
+1. **Dataset Import & Racket Discovery**. Import a versioned list of brand and model names into a private queue. Keep source rows and compare names against a local review snapshot. No name match establishes an edition.
+2. **Automated collectors**. Fetch permitted sources with explicit limits, capture versions and retain evidence for review.
+3. **Normalisation and edition matching**. Resolve model aliases, generations, years, suffixes and colours. Require review for ambiguous cases.
+4. **Statistical aggregation**. Separate stringing conditions and independent measurements. Report supported swingweight ranges and medians without inventing tolerances.
+5. **Quality and incremental sync**. Track changes and missing facts, isolate failures and verify repeat runs before release.
+
+These are work items within v0.5.0. Align package versions on the release branch once the milestone passes verification.
 
 ## First end-to-end scenario
 

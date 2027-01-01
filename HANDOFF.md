@@ -16,6 +16,6 @@ The agent checks [AGENTS.md](AGENTS.md), the latest request, `git status --short
 
 ## Next planned milestone
 
-v0.5.0 Cloudflare Preview remains pending. Before an authorised preview, review the approved snapshot, image rights and static output with the owner. Verify real edition data when available. Follow the [implementation plan](docs/IMPLEMENTATION_PLAN.md). No push or deployment was made for v0.4.0.
+v0.5.0 Data Pipeline v2 starts with Dataset Import & Racket Discovery. Follow the [implementation plan](docs/IMPLEMENTATION_PLAN.md). Cloudflare Preview moves to v0.6.0. Before an authorised preview, review the approved snapshot, image rights and static output with the owner. No push or deployment was made for v0.4.0.
 
 Local design references are in `C:\Users\User\Documents\Codex\2026-12-30\new-chat\outputs`. Consult `Club-Green.png`, `Racket-Wireframe-V2.2.pdf`, `Racket-Profile-A.pdf` and `Racket-Visual-Design.pdf` for layout only. Check publication rights separately.
