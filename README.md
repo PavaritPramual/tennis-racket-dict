@@ -79,8 +79,8 @@ This checks TypeScript and runs the Node test suite against temporary files. No 
 The Linux check image runs the pipeline, catalogue model and unit checks. Run the UI checks and static builds on the host.
 
 ```sh
-docker build -t tennis-racket-dict:0.4.0 .
-docker run --rm --network none tennis-racket-dict:0.4.0
+docker build -t tennis-racket-dict:0.5.0 .
+docker run --rm --network none tennis-racket-dict:0.5.0
 ```
 
 ## Start a local PostgreSQL 18 instance

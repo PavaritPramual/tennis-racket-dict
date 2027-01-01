@@ -1,15 +1,104 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { runDiscovery } from '../../scripts/discover.ts'
+import { runSync } from '../../scripts/sync.ts'
+import { digest } from '../../scripts/source-files.ts'
+import type { Feed } from '../../scripts/collect.ts'
 import { inCluster } from './cluster.ts'
 import { importBatch } from '../../src/lib/catalog/import.ts'
 import { inspectQueue, reviewEvidence } from '../../src/lib/catalog/review.ts'
-import { readSnapshot } from '../../src/lib/catalog/snapshot.ts'
+import { readSnapshot, saveSnapshot } from '../../src/lib/catalog/snapshot.ts'
 import { readLocalReview } from '../../src/lib/catalog/local-review.ts'
 import { swingweightReviews } from '../../src/lib/catalog/swingweight.ts'
 
 const fixture = () => JSON.parse(readFileSync(new URL('../fixtures/intake.json',import.meta.url),'utf8'))
 const decision = (...actions: unknown[]) => ({reviewer:'Synthetic reviewer',reason:'Unit evidence',actions})
+
+test('collector intake closes a gap only after review and revocation reopens it',async t=>inCluster(async db=>{
+  const root = mkdtempSync(join(tmpdir(),'racket-pipeline-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const snapshot = join(root,'private/local-review.json')
+  const csv = join(root,'names.csv')
+  writeFileSync(csv,'racquet_brands,racquet_models\nExample,Test Frame\n')
+  const source = JSON.stringify({version:1,racquets:[{
+    id:'arc',brand:'Example',model:'Test Frame',year:2024,specs:{
+      headSizeSqIn:100,lengthIn:27,stringPattern:[16,19],unstrungWeightG:300,swingweight:321,
+    },
+  }]})
+  const feed:Feed = {key:'stringbed',repo:'example/fixture',path:'data.json',version:'abc',
+    publisher:'Fixture',provenance:'Test',licenseSha256:digest('Test'),sha256:digest(source)}
+  const dir = join(root,'private/collection/stringbed-abc')
+  mkdirSync(dir,{recursive:true})
+  writeFileSync(join(dir,'LICENSE'),'Test')
+  writeFileSync(join(dir,'source.txt'),source)
+  const sync = ()=>runSync(root,true,[feed])
+  saveSnapshot(snapshot,await readLocalReview(db))
+  await runDiscovery(root,[csv])
+  assert.equal((await sync()).sourceRecords.unmatched,1)
+  const manifest = JSON.parse(readFileSync(join(root,'private/collection/report.json'),'utf8'))
+  const intake = JSON.parse(readFileSync(join(root,'private/collection',manifest.reports[0].intake),'utf8'))
+  const batch = await importBatch(db,intake)
+  assert.deepEqual(await importBatch(db,intake),{...batch,duplicate:true})
+  assert.equal((await readLocalReview(db)).editions.length,0)
+  assert.equal((await readSnapshot(db)).editions.length,0)
+
+  const data = fixture()
+  data.source.usage = 'candidate'
+  const row = data.rows[0]
+  row.claims.push({item:'length',field:'length',unit:'in',value:'27',condition:'unknown'},
+    {item:'lab',field:'swingweight',unit:'kg·cm²',value:'318',condition:'strung'})
+  const identity = await importBatch(db,data)
+  const queue = await inspectQueue(db)
+  const review = (...actions:unknown[])=>reviewEvidence(db,decision(...actions))
+  const proof = queue.filter(q=>q.batch_id===identity.batchId && q.locator===row.locator)
+  const create = proof.filter(q=>q.field==='identity').map(q=>({type:'create',claimId:q.claim_id}))
+  const {created} = await review(...create)
+  const editionId = created[0]!.editionId!
+  const approve = (claimId:string)=>({type:'claim',editionId,claimId,decision:'approved'})
+  await review({type:'batch',batchId:identity.batchId,status:'accepted'},
+    {type:'row',rowId:proof[0]!.row_id,status:'matched'},
+    {type:'rights',sourceId:identity.sourceId,status:'allowed'},
+    ...proof.filter(q=>q.item_key!=='red').map(q=>approve(q.claim_id)),
+    {type:'edition',editionId,decision:'approved',publicExport:true},
+    {...approve(create[1]!.claimId),editionId:created[1]!.editionId},
+    {type:'edition',editionId:created[1]!.editionId,decision:'approved',publicExport:false})
+  saveSnapshot(snapshot,await readLocalReview(db))
+  const proposal = await sync()
+  assert.equal(proposal.discoveryNames?.ambiguous,1)
+  assert.equal(proposal.sourceRecords.supported,1)
+  assert.equal(proposal.possibleFields,2)
+  assert.deepEqual((await readSnapshot(db)).editions.map(e=>e.editionId),[editionId])
+  const claims = queue.filter(q=>q.batch_id===batch.batchId)
+  await review({type:'batch',batchId:batch.batchId,status:'accepted'},
+    {type:'row',rowId:claims[0]!.row_id,status:'matched'},...claims.map(q=>approve(q.claim_id)))
+  const origins = swingweightReviews.parse([{editionId,condition:'strung',reviewer:'Fixture',
+    reason:'Independent synthetic measurements',reports:[
+      {origin:'factory',value:318,urls:[data.source.url]},
+      {origin:'lab',value:321,urls:[intake.source.url]},
+    ]}])
+  const exported = async ()=>(await readSnapshot(db,origins)).editions[0]!
+  assert.equal((await exported()).pattern,null)
+  saveSnapshot(snapshot,await readLocalReview(db,origins))
+  const filled = await sync()
+  assert.equal(filled.leads,0)
+  assert.equal(filled.withSwingweightRange,1)
+  assert.equal((await sync()).changed,false)
+  await review({type:'rights',sourceId:batch.sourceId,status:'allowed'})
+  const approved = await exported()
+  assert.deepEqual(approved.pattern,{mains:16,crosses:19})
+  assert.deepEqual(approved.measurements.find(m=>m.field==='swingweight')?.range,
+    {min:318,max:321,reports:2,median:null})
+  await review({type:'rights',sourceId:batch.sourceId,status:'restricted'})
+  assert.equal((await exported()).pattern,null)
+  assert.equal((await exported()).measurements.find(m=>m.field==='swingweight')?.value,318)
+  saveSnapshot(snapshot,await readLocalReview(db,origins))
+  const reopened = await sync()
+  assert.equal(reopened.possibleFields,2)
+  assert.equal(reopened.withSwingweightRange,0)
+}))
 
 test('real PostgreSQL intake, idempotence and rollback', async () => inCluster(async db => {
   const data = fixture()

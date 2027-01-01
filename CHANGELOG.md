@@ -4,18 +4,28 @@ Version numbers follow the [project's Semantic Versioning policy](docs/IMPLEMENT
 
 ## Unreleased
 
-- Added private quality reports for 13 catalogue fields and incremental sync with review leads, change tracking, per-feed failure reporting and reuse of unchanged comparisons.
+## 0.5.0 - 2027-01-01
 
+### Data Pipeline v2
+
+- Added private quality reports for 13 catalogue fields and incremental sync with review leads, change tracking, per-feed failure reporting and reuse of unchanged comparisons.
+- Added a PostgreSQL integration test covering discovery, generated candidate intake, explicit review, snapshot eligibility and withdrawal of evidence.
 - Edition profiles show reported swingweights, observed ranges, independent report counts and medians by stringing condition. Source copies count once after origin review. Existing single values remain readable.
 - Added offline edition matching for collected specifications and discovered names. The private report explains conflicting values and keeps unresolved editions separate.
 - Planned the Image Pipeline for private references, cleared photos, credited contributions and labelled 3D illustrations.
 - Added on-demand specification collection from pinned Stringbed and PJ Cup data, private evidence archives, offline replay and discovery name comparisons.
 - Started Data Pipeline v2 with private CSV discovery, repeatable source downloads and model or alias comparisons against the local catalogue. Moved Cloudflare Preview to v0.6.0.
-- Avoid repeating the brand in combined labels when it is part of the documented model name.
-- Expanded the local review from 43 to 131 entries across 14 brands, including 25 museum specimens. Added a coverage report for tracking gaps as the catalogue grows.
+
+### Catalogue
 
 - Renamed the site to Racket Dict. Added family and length filters, numeric ranges, expandable exact values and compact layouts for entries without photos.
+- Avoid repeating the brand in combined labels when it is part of the documented model name.
+- Expanded the local review from 43 to 131 entries across 14 brands, including 25 museum specimens. Added a coverage report for tracking gaps as the catalogue grows.
 - Replaced the fictional local demo with a private catalogue of documented rackets. Browser tests build separate fixtures. The public build still requires publication approval.
+
+### Compatibility
+
+- Keep migrations 001–003 and the v1 search index. Existing scalar snapshots still work. Readers of the optional swingweight range must handle a null scalar value. Review source rights before exporting any new facts.
 
 ## 0.4.0 - 2027-01-01
 

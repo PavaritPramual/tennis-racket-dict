@@ -27,6 +27,12 @@ Every run validates the snapshot, notices, archived bytes and parsed batches. Th
 
 The collectors check each feed independently and report failures by feed and version. A failed feed prevents a partial collection becoming active. Successful downloads remain cached. Each report is replaced atomically, with the sync checkpoint written last. A later disk failure can leave earlier stage files ahead of the checkpoint. Resolve the error and rerun sync before using them. Restore a damaged checkpoint from a trusted local backup. Keep all reports and raw evidence private.
 
+### Release verification
+
+Run the offline integration tests above, then `npm run db:test` and `npm run data:test` with Docker. The [PostgreSQL suite](../tests/integration/pipeline.test.ts) uses synthetic data and disposable databases. It stages a generated intake twice, checks that names alone cannot create editions, distinguishes two releases, and compares private and approved snapshots before and after a rights change. A withdrawn measurement must disappear from the range and the next quality report must reflect the gap. Offline leads may still point to restricted sources because the snapshot does not carry the rights ledger. Check the original source status before acting.
+
+For an existing private catalogue, verify the selected discovery input before replaying it. Run collection offline, validate each generated intake with `npm run data:validate -- <path>`, and run matching, quality and sync twice. Compare report contents, timestamps and snapshot digests. Run the [host checks and static builds](../README.md#browse-locally) separately and confirm that the approved site contains only eligible entries. These steps do not require the development database login.
+
 ## Normalisation and edition matching
 
 After discovery and collection, run `npm run data:match` on the host. This offline command compares both queues against a validated `private/local-review.json`. It reconstructs the expected source records from pinned local files, checks both intake batches and the collection manifest, and reads the original discovery CSV when available. If the discovery input changes, refresh collection with `npm run data:collect -- --offline` first. The matcher never downloads, imports, approves, edits the snapshot or writes to PostgreSQL.
