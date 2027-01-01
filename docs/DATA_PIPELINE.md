@@ -71,6 +71,10 @@ Each review file is a strict object with a reviewer, reason and nonempty actions
 
 `npm run data:local` writes `private/local-review.json` from a read-only transaction on the development database. The [local query](../src/lib/catalog/local-review.ts) requires accepted batches, matched rows, candidate sources, current factual approvals and an exact identity match. It includes pending rights for private inspection. Restricted sources, internal examples, images and prices are excluded. This command leaves publication decisions and the approved snapshot untouched. Re-run it after changes and rebuild the local review with `npm run build:demo`. Do not upload private snapshots or preview directories.
 
+Run `npm run data:coverage` on the host to count known, unknown and disputed fields in the private snapshot. It uses the same values as catalogue search, so only explicitly unstrung weights count. To compare an earlier snapshot from the same database, run `npm run data:coverage -- private/before.json` with your saved file. The report separates filled, lost and changed values for existing edition IDs. New entries only affect the current totals. Invalid snapshots and missing baseline IDs stop the comparison. The command does not connect to PostgreSQL.
+
+For museum records, identify the specimen in the edition name and the measurement sample. A collection date or a match appearance is not evidence of a retail launch. Keep the release year empty without independent supporting evidence. Do not transfer a player's frame measurements to retail variants.
+
 ## Output boundary
 
 The CLI opens a repeatable-read, read-only transaction and switches to the no-login role `racket_snapshot_reader` for the four approved views in the `catalogue` schema. It uses the existing local admin login to establish the session. This role restriction applies to the export queries only. Do not give the site builder a database login. For a restore into a fresh cluster, provision the NOLOGIN role before restoring the dump's grants. Migration 003 creates it during normal initial setup on the project's dedicated cluster.
