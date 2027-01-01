@@ -148,6 +148,33 @@ for (const width of [348,390,1440]) {
   })
 }
 
+test('swingweight ranges, median, references and conditions stay separate at mobile and desktop widths',async()=>{
+  for (const width of [348,1440]) {
+    const page = await visit(width,'/rackets/90001/')
+    const range = page.locator('.swingweight.has-range')
+    const text = await range.innerText()
+    assert.match(text,/Strung/)
+    assert.match(text,/5 independent reports/)
+    assert.match(text,/318–325 kg·cm²/)
+    assert.match(text,/Median 321 kg·cm²/)
+    assert.match(await page.locator('.range-note').innerText(),/estimate/)
+    assert.equal(await range.getByRole('link').count(),5)
+    assert.doesNotMatch(await page.content(),/private-lab-|Fixture reviewer/)
+    const single = page.locator('.swingweight:not(.has-range)')
+    assert.match(await single.innerText(),/Unstrung/)
+    assert.match(await single.innerText(),/290 kg·cm²/)
+    await fits(page)
+    await range.getByRole('link').first().click()
+    await page.locator('li:target').waitFor()
+    await page.goto(url+'/rackets/90002/')
+    assert.match(await range.innerText(),/2 independent reports/)
+    assert.doesNotMatch(await range.innerText(),/Median/)
+    await page.goto(url+'/rackets/90020/')
+    assert.match(await single.innerText(),/Unknown/)
+    await page.close()
+  }
+})
+
 test('direct profile, missing evidence, other releases, price, 404 and index retry',async()=>{
   const page = await visit(348,'/rackets/90020/')
   const profile = page.locator('main')

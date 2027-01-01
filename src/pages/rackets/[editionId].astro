@@ -13,6 +13,9 @@ export function getStaticPaths() {
 interface Props { edition:Edition }
 const {edition:e}:Props = Astro.props
 const item = project(e)
+const swingweights = e.measurements.filter(m=>m.field==='swingweight')
+const hasRange = swingweights.some(m=>m.range)
+const format = new Intl.NumberFormat('en',{maximumFractionDigits:12})
 const context = [e.editionName,e.color==='Unknown'?null:e.color,e.releaseYear].filter(Boolean).join(' ')
 const title = racketName(e)+(context?' — '+context:'')+' | Racket Dict'
 const others = editions.filter(other=>other.variantId===e.variantId && other.editionId!==e.editionId)
@@ -66,16 +69,35 @@ const tax = {included:'Tax included',excluded:'Tax excluded',unknown:'Tax basis 
       </dl>
       <h2>Frame specifications</h2>
       <dl>
-        {e.measurements.map(m=><div>
+        {e.measurements.filter(m=>m.field!=='swingweight').map(m=><div>
           <dt>{names[m.field]} {m.sources.map(s=><a href={'#source-'+number(s)}> [{number(s)}]</a>)}
-            {(m.condition!=='unknown' || ['weight','balance','swingweight'].includes(m.field)) &&
+            {(m.condition!=='unknown' || ['weight','balance'].includes(m.field)) &&
               <small>{m.condition==='unknown'?'Stringing condition unknown':m.condition==='strung'?'Strung':'Unstrung'}</small>}
           </dt>
           <dd>{m.status==='under_review'?'Under review':m.value===null?'Unknown':m.value+' '+m.unit}</dd>
         </div>)}
         <div><dt>String pattern {e.patternSources.map(s=><a href={'#source-'+number(s)}> [{number(s)}]</a>)}
           <small>Mains × crosses</small></dt><dd>{item.pattern}</dd></div>
+        {!swingweights.length && <div class="swingweight"><dt>Swingweight</dt><dd>Unknown</dd></div>}
+        {swingweights.map(m=><div class:list={['swingweight',{'has-range':m.range}]}>
+          <dt>Swingweight
+            <small>{m.condition==='unknown'?'Stringing condition unknown':m.condition==='strung'?'Strung':'Unstrung'}</small>
+            {m.range && <small>{m.range.reports} independent reports</small>}
+            <span class="references">{m.sources.map(s=>
+              <a href={'#source-'+number(s)} aria-label={'Source '+number(s)}>[{number(s)}]</a>)}</span>
+          </dt>
+          <dd>
+            {m.range ? <>
+              <small>{m.range.min===m.range.max?'Same reported value':'Observed range'}</small>
+              <strong>{format.format(m.range.min)}{m.range.min!==m.range.max && '–'+format.format(m.range.max)} {m.unit}</strong>
+              {m.range.median!==null && <small>Median {format.format(m.range.median)} {m.unit}</small>}
+            </> : m.status==='under_review' ? 'Under review' : <>
+              {m.value} {m.unit}<small>Reported value</small>
+            </>}
+          </dd>
+        </div>)}
       </dl>
+      {hasRange && <p class="range-note">Use these reports as an estimate. Actual swingweight can vary by frame and string setup.</p>}
       {others.length>0 && <section>
         <h2>Other releases</h2>
         {others.map(other=><a class="release" href={pathFor(other.editionId)}>

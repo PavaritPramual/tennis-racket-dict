@@ -15,6 +15,12 @@ figcaption {margin:9px 0;color:var(--muted);font-size:.9rem}
 .specs dd {font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .specs dt a,figcaption a {font-size:.83rem;text-decoration:none;padding:4px}
 .specs small {display:block;font-weight:400;color:var(--muted);margin-top:2px}
+.swingweight .references {display:block;margin:3px 0 0 -4px;line-height:1.4}
+.swingweight dt a {display:inline-block}
+.swingweight dd {flex-shrink:0;max-width:54%}
+.specs .has-range {align-items:flex-start;padding-block:16px}
+.has-range strong {display:block;font-size:1.12rem;margin-block:3px}
+.range-note {color:var(--muted);font-size:.875rem;line-height:1.5;margin-top:10px}
 .specs h2 {margin:26px 0 8px}
 .release {text-decoration:none;font-weight:600}
 .release>span:last-child {white-space:nowrap}

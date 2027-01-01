@@ -132,6 +132,36 @@ Run `npm run data:coverage` on the host to count known, unknown and disputed fie
 
 For museum records, identify the specimen in the edition name and the measurement sample. A collection date or a match appearance is not evidence of a retail launch. Keep the release year empty without independent supporting evidence. Do not transfer a player's frame measurements to retail variants.
 
+## Swingweight review and aggregation
+
+The [aggregator](../src/lib/catalog/swingweight.ts) runs during both `data:local` and `data:export`, **after** the corresponding evidence and rights filters. No new migration is required. Preserve the existing approval process for every claim. An edition match or a second website does not establish an independent measurement.
+
+Inspect `npm run data:queue` for the private observation details, including value, source URL, method, sample and statistic. Check identical editions, comparable measurement methods and the original lab or report. Keep strung and unstrung readings separate. Do not mix a frame sample with a republished average that includes it. Treat copied values as one origin, including a reseller repeating a lab result. Never infer independence from different URLs or different numbers.
+
+For groups with verified independent origins, maintain the optional, ignored `private/swingweight-origins.json` on the curator's machine. Record one decision per edition ID and known stringing condition. The example below uses fictional data. URLs and numbers must match eligible claims exactly. Use the same origin entry for all copies of a report. Back up the private decisions with the other review files.
+
+```json
+[
+  {
+    "editionId": "90001",
+    "condition": "strung",
+    "reviewer": "Example curator",
+    "reason": "Distinct labs tested stock frames under comparable conditions.",
+    "reports": [
+      {"origin":"lab-a-test-1","value":318,"urls":["https://example.invalid/a","https://example.invalid/copy"]},
+      {"origin":"lab-b-test-2","value":320,"urls":["https://example.invalid/b"]},
+      {"origin":"lab-c-test-3","value":325,"urls":["https://example.invalid/c"]}
+    ]
+  }
+]
+```
+
+Re-export and rebuild after changing a decision. A private review cannot add missing values to the export. Each active origin contributes once, including distinct origins that agree on a value. Withdrawal of the last eligible citation for an origin removes it from the calculation. Conflicting readings at the same URL, missing attribution for differing values or a changed multi-source group require review. Without origin decisions, identical readings can still show a single reported value. Unknown stringing conditions never form a range.
+
+One eligible value stays a scalar. Two independent reports show observed bounds. Three or more add the median of sorted values, averaging the middle pair for even counts. As an initial editorial check, a spread greater than 10% of the median sends the entire group to **Under review**. This heuristic does not define a manufacturing tolerance. Retain the original claims and inspect them before changing a decision. Never trim extremes automatically.
+
+Snapshot v1 adds an optional `range` field only to verified swingweight measurements. It carries `min`, `max`, `reports` and `median` (null at two). The scalar `value` stays null for a range. The detail page cites eligible sources and explains the estimate. Older scalar snapshots remain readable. The public search index contains neither the aggregate nor the origin decisions.
+
 ## Output boundary
 
 The CLI opens a repeatable-read, read-only transaction and switches to the no-login role `racket_snapshot_reader` for the four approved views in the `catalogue` schema. It uses the existing local admin login to establish the session. This role restriction applies to the export queries only. Do not give the site builder a database login. For a restore into a fresh cluster, provision the NOLOGIN role before restoring the dump's grants. Migration 003 creates it during normal initial setup on the project's dedicated cluster.
