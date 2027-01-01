@@ -39,6 +39,7 @@
   "dependencies": {
     "@astrojs/react": "^7.1.12",
     "astro": "^7.5.7",
+    "csv-parse": "^6.2.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
