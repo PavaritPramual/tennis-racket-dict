@@ -1,9 +1,10 @@
 import type { Client } from 'pg'
 import { snapshotSchema, specs } from './snapshot.ts'
+import type { SwingweightReviews } from './swingweight.ts'
 
 // Private, local factual review only. No images, prices, staging payloads or raw source text.
 // The independent public exporter continues to require the restricted snapshot role.
-export async function readLocalReview(db:Client) {
+export async function readLocalReview(db:Client, reviews:SwingweightReviews = []) {
   await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
   try {
     const rows = await db.query(`
@@ -43,7 +44,7 @@ export async function readLocalReview(db:Client) {
       editions.push({
         editionId:e.edition_id,variantId:e.variant_id,brand:e.brand,family:e.family,model:e.model,
         color:e.color,releaseYear:e.release_year,editionName:e.edition_name,limitedStatus:e.limited_status,
-        source:{url:e.url,credit:e.credit},...specs([...facts,...pairs]),images:[],price:null,
+        source:{url:e.url,credit:e.credit},...specs([...facts,...pairs],reviews),images:[],price:null,
       })
     }
     const snapshot = snapshotSchema.parse({schemaVersion:1,editions})

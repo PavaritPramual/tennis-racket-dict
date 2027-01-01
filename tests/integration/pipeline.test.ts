@@ -6,6 +6,7 @@ import { importBatch } from '../../src/lib/catalog/import.ts'
 import { inspectQueue, reviewEvidence } from '../../src/lib/catalog/review.ts'
 import { readSnapshot } from '../../src/lib/catalog/snapshot.ts'
 import { readLocalReview } from '../../src/lib/catalog/local-review.ts'
+import { swingweightReviews } from '../../src/lib/catalog/swingweight.ts'
 
 const fixture = () => JSON.parse(readFileSync(new URL('../fixtures/intake.json',import.meta.url),'utf8'))
 const decision = (...actions: unknown[]) => ({reviewer:'Synthetic reviewer',reason:'Unit evidence',actions})
@@ -155,6 +156,35 @@ test('reviewed snapshot exposes only eligible evidence and keeps stable edition 
   assert.equal((await first()).measurements.find(m => m.condition==='unstrung')?.value,300)
   await review({...approve(editionId,priceId),decision:'rejected'})
   assert.equal((await first()).price,null)
+
+  const origins = []
+  const batches = []
+  for (const [index,value] of [325,318,321].entries()) {
+    const key = 'lab-'+index
+    const url = 'https://example.invalid/'+key
+    const batch = await accept({schemaVersion:1,source:{...data.source,key,url},
+      rows:[{locator:'test',claims:[{item:key,field:'swingweight',condition:'strung',
+        unit:'kg·cm²',value:String(value),sample:'private-frame'}]}]})
+    const row = batch.queue[0]!
+    assert.equal(row.swingweight.sample,'private-frame')
+    await review(approve(editionId,row.claim_id))
+    origins.push({origin:'private-origin-'+index,urls:[url],value})
+    batches.push(batch)
+  }
+  const reviews = swingweightReviews.parse([{editionId,condition:'strung',reviewer:'private-reviewer',
+    reason:'private-reason',reports:origins}])
+  const swing = async ()=>(await readSnapshot(db,reviews)).editions[0]!.measurements.find(m=>m.field==='swingweight')!
+  assert.equal((await first()).measurements.find(m=>m.field==='swingweight')?.status,'under_review')
+  assert.deepEqual((await swing()).range,{reports:3,min:318,max:325,median:321})
+  assert.doesNotMatch(JSON.stringify(await swing()),/private-/)
+  await review({type:'rights',sourceId:batches[0]!.sourceId,status:'pending'})
+  assert.deepEqual((await swing()).range,{reports:2,min:318,max:321,median:null})
+  assert.doesNotMatch(JSON.stringify(await swing()),/lab-0/)
+  const localSwing = (await readLocalReview(db,reviews)).editions[0]!.measurements.find(m=>m.field==='swingweight')
+  assert.equal(localSwing?.range?.reports,3)
+  await review({...approve(editionId,batches[1]!.queue[0]!.claim_id),decision:'rejected'})
+  assert.equal((await swing()).value,321)
+  assert.equal((await swing()).range,undefined)
   await review({...approve(editionId,queue.find(q => q.field==='identity')!.claim_id),decision:'rejected'})
   assert.deepEqual((await readSnapshot(db)).editions.map(e => e.editionId),[ids[1]])
   await review({type:'rights',sourceId,status:'restricted'})
