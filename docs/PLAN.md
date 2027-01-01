@@ -2,7 +2,7 @@
 
 Racket Dict is an English-language tennis racket reference. A player can look up a frame by name or code, distinguish releases by year and colour, check the evidence for a specification and share a link to the exact edition.
 
-**v0.4.0 implements the catalogue locally.** See the [implementation plan](./IMPLEMENTATION_PLAN.md) for milestones and checks.
+**v0.5.0 adds private collection, review leads and measurement summaries to the local catalogue.** See the [implementation plan](./IMPLEMENTATION_PLAN.md) for milestones and checks.
 
 ## Find an edition
 
