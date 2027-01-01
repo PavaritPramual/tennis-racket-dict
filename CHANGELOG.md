@@ -4,6 +4,7 @@ Version numbers follow the [project's Semantic Versioning policy](docs/IMPLEMENT
 
 ## Unreleased
 
+- Edition profiles show reported swingweights, observed ranges, independent report counts and medians by stringing condition. Source copies count once after origin review. Existing single values remain readable.
 - Added offline edition matching for collected specifications and discovered names. The private report explains conflicting values and keeps unresolved editions separate.
 - Planned the Image Pipeline for private references, cleared photos, credited contributions and labelled 3D illustrations.
 - Added on-demand specification collection from pinned Stringbed and PJ Cup data, private evidence archives, offline replay and discovery name comparisons.

@@ -25,6 +25,7 @@ Use the Profile A layout with a named colourway, year, model, edition image and 
 | Evidence | Public presentation |
 | --- | --- |
 | Weight with a known stringing condition | Label **Strung weight** and **Unstrung weight** separately. Only describe a value as an average when the source does. |
+| Swingweight | Show the reported value or the observed range in kg·cm² by stringing condition. Show the number of independent reports for a range and the median from three reports onward. Explain that individual frames can vary. |
 | Missing or conflicting specification | Show **Unknown** or **Under review**, respectively. Exclude the unresolved value from the affected filter. |
 | No rights-cleared photo of that edition | Show **Photo unavailable**. Keep the colour name visible. |
 | Manufacturer launch price | Display direct USD quotes only on the detail page. Prefer official US launch MSRP per the [pricing policy](./PRICING.md). |
