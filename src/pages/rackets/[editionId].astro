@@ -25,7 +25,7 @@ const unique = [...new Map(sources.map(s=>[JSON.stringify(s),s])).values()]
 const number = (source:Edition['source'])=>unique.findIndex(s=>s.url===source.url && s.credit===source.credit)+1
 const tax = {included:'Tax included',excluded:'Tax excluded',unknown:'Tax basis unknown'}
 ---
-<Page title={e.brand+' '+e.model+' — '+e.color+' '+item.year+' | Racket Index'}>
+<Page title={e.brand+' '+e.model+' — '+e.color+' '+item.year+' | Racket Dict'}>
   <header><div class="mast detail">
     <Logo/>
     <form class="search" action="/" role="search">

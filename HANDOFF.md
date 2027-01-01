@@ -1,4 +1,4 @@
-# Racket Index project checkpoint
+# Racket Dict project checkpoint
 
 ## Resume in the same checkout
 
