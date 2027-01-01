@@ -27,6 +27,7 @@
     "data:export": "node scripts/pipeline.ts export",
     "data:local": "node scripts/pipeline.ts local",
     "data:coverage": "node scripts/coverage.ts",
+    "data:discover": "node scripts/discover.ts",
     "data:test": "node --test tests/integration/pipeline.test.ts",
     "db:config": "docker compose config --quiet",
     "db:up": "docker compose up -d --wait --wait-timeout 90 db",
@@ -39,6 +40,7 @@
   "dependencies": {
     "@astrojs/react": "^7.1.12",
     "astro": "^7.5.7",
+    "csv-parse": "^6.2.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

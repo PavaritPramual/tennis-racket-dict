@@ -19,6 +19,10 @@ Run `npm run check`, `npm run check:site`, `npm run build:demo` and `npm run tes
 
 Try `npm run data:validate -- tests/fixtures/intake.json` after installing dependencies. With Docker running, `npm run data:test` exercises the full workflow in isolated databases. Follow the [pipeline guide](docs/DATA_PIPELINE.md) for source intake, review and export.
 
+## Discover racket names
+
+Run `npm run data:discover` to compare the pinned dataset with the current private catalogue. On a fresh checkout, use `npm run data:discover -- --without-catalogue` to collect names only. The [discovery guide](docs/DATA_PIPELINE.md#dataset-discovery) explains local CSV input and the generated `private/discovery/report.json`. These commands do not change PostgreSQL or the site.
+
 ## Switching sessions
 
 Continue in the same checkout with one active writer. The agent checks Git and [HANDOFF.md](HANDOFF.md) before editing. No special prompt or command is needed to switch accounts on the same computer.

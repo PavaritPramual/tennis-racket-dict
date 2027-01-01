@@ -4,6 +4,7 @@ Version numbers follow the [project's Semantic Versioning policy](docs/IMPLEMENT
 
 ## Unreleased
 
+- Started Data Pipeline v2 with private CSV discovery, repeatable source downloads and model or alias comparisons against the local catalogue. Moved Cloudflare Preview to v0.6.0.
 - Avoid repeating the brand in combined labels when it is part of the documented model name.
 - Expanded the local review from 43 to 131 entries across 14 brands, including 25 museum specimens. Added a coverage report for tracking gaps as the catalogue grows.
 

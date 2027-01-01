@@ -24,7 +24,8 @@ The local [data pipeline](./DATA_PIPELINE.md) and frontend are implemented. Clou
 | Import and review (v0.3.0) | Local Node.js and PostgreSQL | Validate input shapes and units, identify repeat batches by source and content hash, and write each batch in one transaction. Roll back on write failure. Preserve ambiguous matches for review. |
 | Export (v0.3.0) | Local read-only database client | Read approved records in one consistent snapshot. Require explicit edition approval and public export permission. Check evidence, attribution and image rights separately. Validate an explicit list of public fields. |
 | Build (v0.4.0) | Local Astro build | Use [Astro prerendering](https://docs.astro.build/en/guides/on-demand-rendering/) to generate the alphabetical catalogue, edition HTML and search JSON from the same snapshot. Supply only public inputs so the build can run without database credentials. |
-| Serve (v0.5.0 preview, v1.0.0 public) | Cloudflare and the browser | Publish only the verified static output after approval. React reads the JSON in the browser for search, filters and List/Grid switching. No request needs a database connection or a live currency feed. |
+| Discover (v0.5.0 Data Pipeline v2) | Local Node.js | Compare source names with a private snapshot. Keep possible matches outside evidence intake and both site builds. A curator still needs edition-specific evidence for import and review. |
+| Serve (v0.6.0 preview, v1.0.0 public) | Cloudflare and the browser | Publish only the verified static output after approval. React reads the JSON in the browser for search, filters and List/Grid switching. No request needs a database connection or a live currency feed. |
 
 ## Static build
 
