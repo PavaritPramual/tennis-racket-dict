@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { encodeState, fields, orders, parseState, pathFor, results, type Item, type Sort } from '../lib/catalog/search.ts'
+import { encodeState, fields, orders, parseState, pathFor, results, facets, numeric, setRange, units, type Item, type Sort } from '../lib/catalog/search.ts'
 import { Logo } from './Logo.tsx'
 import { Facts, Paint, Photo } from './Frame.tsx'
 import { Choices, Drawer, toggle } from './Filters.tsx'
@@ -86,6 +86,7 @@ function Browse({items}:{items:Item[]}) {
   const matches = results(items,query,filters,order)
   const selected = matches.find(item=>item.editionId===state.selected)
   const active = fields.flatMap(key=>(filters[key] ?? []).map(value=>({key,value})))
+  const ranges = numeric.filter(key=>filters.ranges?.[key])
   function update(patch:Partial<State>) {
     const next = {...state,...patch}
     if (next.selected && !results(items,next.query,next.filters,next.order).some(i=>i.editionId===next.selected)) {
@@ -120,7 +121,13 @@ function Browse({items}:{items:Item[]}) {
             {orders.map(o=><option key={o}>{o}</option>)}
           </select>
         </div>
-        {!!active.length && <div className="chips">
+        {!!(active.length+ranges.length) && <div className="chips">
+          {ranges.map(key=>{
+            const {min,max}=filters.ranges![key]!
+            return <button key={key} onClick={()=>apply(setRange(filters,key,'',''))}>
+              {facets[key]} {min && max ? min+'–'+max : min ? '≥ '+min : '≤ '+max} {units[key]} <span aria-hidden="true">×</span>
+            </button>
+          })}
           {active.map(({key,value})=><button key={key+value} onClick={()=>apply(toggle(filters,key,value))}>
             {value} <span aria-hidden="true">×</span>
           </button>)}

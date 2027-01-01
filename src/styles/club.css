@@ -47,7 +47,11 @@ summary {display:flex;justify-content:space-between;align-items:center;min-heigh
 summary::-webkit-details-marker {display:none}
 summary::after {content:'+';font-size:1.45rem;font-weight:400;color:var(--muted)}
 details[open] summary::after {content:'−'}
-.checks {padding:0 4px 12px;max-height:364px;overflow:auto}
+.bounds {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 3px 10px}
+.bounds label {font-size:.85rem;color:var(--muted);min-width:0}
+.bounds input {width:100%;margin-top:4px;color:var(--ink);font:1rem var(--number);border:1px solid #bbc9c1;border-radius:4px;padding:6px}
+.bounds+p {color:#933623;font-size:.9rem}
+.checks {padding:0 4px 12px;max-height:232px;overflow:auto}
 .checks label {display:flex;align-items:center;gap:11px;min-height:44px;color:var(--muted)}
 .checks input {margin:0;min-height:20px;width:20px;height:20px;accent-color:var(--green);flex:none;cursor:pointer}
 .drawer-btn,dialog:not([open]),.entry .preview {display:none}

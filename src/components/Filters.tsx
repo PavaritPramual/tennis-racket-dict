@@ -1,19 +1,44 @@
 import { useRef, useState } from 'react'
-import { facets, fields, options, results, type Filters, type Item } from '../lib/catalog/search.ts'
+import { facets, fields, options, results, setRange, units, type Field, type Numeric, type Filters, type Item } from '../lib/catalog/search.ts'
 
 type Props = {items:Item[], filters:Filters, apply:(filters:Filters)=>void}
 
-export function toggle(filters:Filters, key:keyof Filters, value:string) {
+export function toggle(filters:Filters, key:Field, value:string) {
   const values = filters[key] ?? []
-  return {...filters, [key]:values.includes(value) ? values.filter(v=>v!==value) : [...values,value]}
+  const ranges = {...filters.ranges}
+  if (key in units) delete ranges[key as Numeric]
+  return {...filters,ranges, [key]:values.includes(value) ? values.filter(v=>v!==value) : [...values,value]}
+}
+
+function Bounds({name,filters,apply,values}:Omit<Props,'items'> & {name:Numeric,values:string[]}) {
+  const {min,max}=filters.ranges?.[name] ?? {min:'',max:''}
+  return <>
+    <div className="bounds">
+      {(['min','max'] as const).map(side=>{
+        const first = side==='min'
+        const hint = parseFloat(first ? values[0]! : values.at(-1)!)
+        return <label key={side}>{first?'Min':'Max'} {units[name]}
+          <input type="number" min="0" step={name==='year'?1:'any'} inputMode={name==='year'?'numeric':'decimal'}
+            aria-label={facets[name]+' '+side} placeholder={String(hint)} value={first?min:max}
+            onChange={e=>{
+              const value=e.target.value
+              if (value && (!Number.isFinite(Number(value)) || Number(value)<0)) return
+              apply(setRange(filters,name,first?value:min,first?max:value))
+            }}/>
+        </label>
+      })}
+    </div>
+    {max && Number(min)>Number(max) && <p role="alert">Min must be at most Max.</p>}
+  </>
 }
 
 export function Choices({items,filters,apply}:Props) {
   return fields.map(key=>{
     const values = options(items,key)
     if (!values.length) return null
-    return <details key={key} open>
+    return <details key={key} open={['brand','head','year'].includes(key)}>
       <summary>{facets[key]}</summary>
+      {key in units && <Bounds name={key as Numeric} filters={filters} apply={apply} values={values}/>}
       <div className="checks">
         {values.map(value=><label key={value}>
           <input type="checkbox" checked={filters[key]?.includes(value) ?? false}
