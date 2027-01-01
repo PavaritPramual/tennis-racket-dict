@@ -3,7 +3,7 @@ import Page from '../../components/Page.astro'
 import { Logo } from '../../components/Logo.tsx'
 import { Facts, Paint } from '../../components/Frame.tsx'
 import { editions, demo } from '../../site/data.ts'
-import { project, pathFor, type Edition } from '../../lib/catalog/search.ts'
+import { project, pathFor, racketName, type Edition } from '../../lib/catalog/search.ts'
 import '../../styles/profile.css'
 
 export function getStaticPaths() {
@@ -13,6 +13,11 @@ export function getStaticPaths() {
 interface Props { edition:Edition }
 const {edition:e}:Props = Astro.props
 const item = project(e)
+const swingweights = e.measurements.filter(m=>m.field==='swingweight')
+const hasRange = swingweights.some(m=>m.range)
+const format = new Intl.NumberFormat('en',{maximumFractionDigits:12})
+const context = [e.editionName,e.color==='Unknown'?null:e.color,e.releaseYear].filter(Boolean).join(' ')
+const title = racketName(e)+(context?' — '+context:'')+' | Racket Dict'
 const others = editions.filter(other=>other.variantId===e.variantId && other.editionId!==e.editionId)
   .map(project).sort((a,b)=>a.year.localeCompare(b.year))
 const names = {
@@ -25,7 +30,7 @@ const unique = [...new Map(sources.map(s=>[JSON.stringify(s),s])).values()]
 const number = (source:Edition['source'])=>unique.findIndex(s=>s.url===source.url && s.credit===source.credit)+1
 const tax = {included:'Tax included',excluded:'Tax excluded',unknown:'Tax basis unknown'}
 ---
-<Page title={e.brand+' '+e.model+' — '+e.color+' '+item.year+' | Racket Index'}>
+<Page title={title}>
   <header><div class="mast detail">
     <Logo/>
     <form class="search" action="/" role="search">
@@ -36,7 +41,7 @@ const tax = {included:'Tax included',excluded:'Tax excluded',unknown:'Tax basis 
     </form>
     <a class="back" href="/">← &nbsp; Back to results</a>
   </div></header>
-  <main class="profile" id="main">
+  <main class:list={['profile',{'text-profile':!e.images.length}]} id="main">
     <div class="identity">
       <div class="byline"><b>{e.brand}</b><span>{item.year}</span></div>
       <h1>{e.model}</h1>
@@ -47,12 +52,13 @@ const tax = {included:'Tax included',excluded:'Tax excluded',unknown:'Tax basis 
         <figure>
           <div class="photo"><img src={image.path} alt={image.alt} loading={i===0?'eager':'lazy'}/></div>
           <figcaption>{image.source.credit ?? 'Image source'} <a href={'#source-'+number(image.source)}>[{number(image.source)}]</a></figcaption>
-        </figure>) : <div class="photo">Photo unavailable</div>}
+      </figure>) : <small>Photo unavailable</small>}
     </div>
     <Facts item={item}/>
     <div class="specs">
       <dl>
         <div><dt>Release year <a href="#source-1">[1]</a></dt><dd>{item.year}</dd></div>
+        {item.color==='Unknown' && <div><dt>Colour</dt><dd>Unknown</dd></div>}
         {e.productCodes.length>0 && <div><dt>Product codes</dt><dd>{e.productCodes.join(', ')}</dd></div>}
         {e.limitedStatus==='limited' && <div><dt>Release type</dt><dd>Limited edition</dd></div>}
         <div><dt>{e.price?.label ?? 'Launch price'}
@@ -63,15 +69,35 @@ const tax = {included:'Tax included',excluded:'Tax excluded',unknown:'Tax basis 
       </dl>
       <h2>Frame specifications</h2>
       <dl>
-        {e.measurements.map(m=><div>
+        {e.measurements.filter(m=>m.field!=='swingweight').map(m=><div>
           <dt>{names[m.field]} {m.sources.map(s=><a href={'#source-'+number(s)}> [{number(s)}]</a>)}
-            <small>{m.condition==='unknown'?'Stringing condition unknown':m.condition==='strung'?'Strung':'Unstrung'}</small>
+            {(m.condition!=='unknown' || ['weight','balance'].includes(m.field)) &&
+              <small>{m.condition==='unknown'?'Stringing condition unknown':m.condition==='strung'?'Strung':'Unstrung'}</small>}
           </dt>
           <dd>{m.status==='under_review'?'Under review':m.value===null?'Unknown':m.value+' '+m.unit}</dd>
         </div>)}
         <div><dt>String pattern {e.patternSources.map(s=><a href={'#source-'+number(s)}> [{number(s)}]</a>)}
           <small>Mains × crosses</small></dt><dd>{item.pattern}</dd></div>
+        {!swingweights.length && <div class="swingweight"><dt>Swingweight</dt><dd>Unknown</dd></div>}
+        {swingweights.map(m=><div class:list={['swingweight',{'has-range':m.range}]}>
+          <dt>Swingweight
+            <small>{m.condition==='unknown'?'Stringing condition unknown':m.condition==='strung'?'Strung':'Unstrung'}</small>
+            {m.range && <small>{m.range.reports} independent reports</small>}
+            <span class="references">{m.sources.map(s=>
+              <a href={'#source-'+number(s)} aria-label={'Source '+number(s)}>[{number(s)}]</a>)}</span>
+          </dt>
+          <dd>
+            {m.range ? <>
+              <small>{m.range.min===m.range.max?'Same reported value':'Observed range'}</small>
+              <strong>{format.format(m.range.min)}{m.range.min!==m.range.max && '–'+format.format(m.range.max)} {m.unit}</strong>
+              {m.range.median!==null && <small>Median {format.format(m.range.median)} {m.unit}</small>}
+            </> : m.status==='under_review' ? 'Under review' : <>
+              {m.value} {m.unit}<small>Reported value</small>
+            </>}
+          </dd>
+        </div>)}
       </dl>
+      {hasRange && <p class="range-note">Use these reports as an estimate. Actual swingweight can vary by frame and string setup.</p>}
       {others.length>0 && <section>
         <h2>Other releases</h2>
         {others.map(other=><a class="release" href={pathFor(other.editionId)}>

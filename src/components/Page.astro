@@ -1,6 +1,6 @@
 ---
 import '../styles/club.css'
-import { demo } from '../site/data.ts'
+import { demo, local } from '../site/data.ts'
 interface Props { title:string }
 ---
 <!doctype html>
@@ -10,13 +10,14 @@ interface Props { title:string }
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <meta name="theme-color" content="#093d31"/>
     <meta name="description" content="Browse tennis rackets by brand, release year, colour and verified frame specifications."/>
-    {demo && <meta name="robots" content="noindex,nofollow"/>}
+    {(demo || local) && <meta name="robots" content="noindex,nofollow"/>}
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23093d31'/%3E%3Cpath d='M4 6h24v20H4zM16 6v20M4 10h24M4 22h24' fill='none' stroke='%23e0f583'/%3E%3Ccircle cx='23' cy='10' r='4' fill='%23e0f583'/%3E%3C/svg%3E"/>
-    <title>{demo ? 'Preview | ' : ''}{Astro.props.title}</title>
+    <title>{Astro.props.title}</title>
   </head>
-  <body class:list={{demo}}>
+  <body class:list={{demo:demo || local}}>
     <a class="skip" href="#main">Skip to content</a>
     <slot/>
     {demo && <footer class="demo-note">Design preview — fictional rackets and sample specifications</footer>}
+    {local && <footer class="demo-note">Local catalogue — publication rights pending</footer>}
   </body>
 </html>

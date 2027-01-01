@@ -115,7 +115,10 @@ export async function reviewEvidence(db: Client, input: unknown) {
 export async function inspectQueue(db: Client) {
   return (await db.query(`SELECT s.source_id, s.intake_key, s.usage, s.rights_status, b.batch_id,
     b.status, r.row_id, r.locator, r.match_status, c.claim_id, c.item_key, c.field,
-    ec.edition_id, latest.decision
+      ec.edition_id, latest.decision,
+      CASE WHEN c.field='swingweight' THEN json_build_object(
+        'url',s.url,'value',c.raw_value,'unit',c.raw_unit,'condition',c.condition,
+        'method',c.method,'sample',c.sample,'statistic',c.statistic) END AS swingweight
     FROM source s JOIN import_batch b USING(source_id) JOIN staging_row r USING(batch_id)
     JOIN claim c USING(row_id) LEFT JOIN edition_claim ec USING(claim_id)
     LEFT JOIN LATERAL (SELECT decision FROM review_event e

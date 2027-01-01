@@ -1,23 +1,37 @@
-# Racket Index
+# Racket Dict
 
 An English-language tennis racket dictionary for identifying a release by model, year and colour, checking specifications against evidence and sharing a permanent edition link.
 
-**Catalogue Frontend v0.4.0** builds a static English catalogue with Astro, React and an edition-level JSON index. There is no storefront, account system or cart. PostgreSQL is only needed to prepare the approved snapshot.
+Racket Dict builds a static English catalogue with Astro, React and an edition-level JSON index. There is no storefront, account system or cart. Browsing a completed build works without PostgreSQL.
 
 ## Browse locally
 
-Use Node.js 24.12 or later in the 24.x line. Run `npm ci --ignore-scripts` on a fresh checkout. For an immediate design preview run `npm run demo` and open [the local demo](http://127.0.0.1:4322/). Search for `RI-101`, select 2025, change views and open the profile. These 21 fictional examples and original illustrations are for testing only.
+Use Node.js 24.12 or later in the 24.x line. Run `npm ci --ignore-scripts` on a fresh checkout. On the curator’s machine run `npm run demo` to open the [local catalogue](http://127.0.0.1:4322/). Try [head sizes up to 90 in²](http://127.0.0.1:4322/?headMax=90). The private snapshot is generated with `npm run data:local` after data review. A fresh clone contains no private records. The synthetic catalogue is isolated in browser tests.
 
 | Input | Development | Build | Serve a completed build |
 | --- | --- | --- | --- |
 | Approved snapshot | `npm run dev` | `npm run build` → `dist/` | `npm run preview` on port 4321 |
-| Synthetic preview | `npm run demo` | `npm run build:demo` → `.catalogue/preview/` | `npm run preview:demo` on port 4322 |
+| Local factual review | `npm run demo` | `npm run build:demo` → `.catalogue/preview/` | `npm run preview:demo` on port 4322 |
 
 Stop the current server with Ctrl+C before switching preview modes. Use the npm scripts so the selected snapshot is validated and copied once at startup. Restart after exporting new data. Approved mode needs the ignored `data/approved/catalogue.json` from the [pipeline](docs/DATA_PIPELINE.md). It accepts an empty list and fails on missing or invalid input. Place rights-cleared files for approved image paths in `data/approved/images/rackets/`. Only referenced images are built. Keep all of `.catalogue/` private.
 
 Run `npm run check`, `npm run check:site`, `npm run build:demo` and `npm run test:e2e` to check the frontend. Browser tests use local Chrome via Playwright. Set `BROWSER_CHANNEL` to `msedge` to use installed Edge instead. Run `npm run build` separately to validate approved output. No command publishes the site.
 
 Try `npm run data:validate -- tests/fixtures/intake.json` after installing dependencies. With Docker running, `npm run data:test` exercises the full workflow in isolated databases. Follow the [pipeline guide](docs/DATA_PIPELINE.md) for source intake, review and export.
+
+## Discover racket names
+
+Run `npm run data:discover` to compare the pinned dataset with the current private catalogue. On a fresh checkout, use `npm run data:discover -- --without-catalogue` to collect names only. The [discovery guide](docs/DATA_PIPELINE.md#dataset-discovery) explains local CSV input and the generated `private/discovery/report.json`. These commands do not change PostgreSQL or the site.
+
+## Collect racket specifications
+
+Run `npm run data:collect` on the host to fetch and validate the two pinned specification datasets. Run discovery first for name comparisons. Inspect `private/collection/report.json` and the referenced candidate files. Use `npm run data:collect -- --offline` to repeat without network access. The [collector guide](docs/DATA_PIPELINE.md#automated-collectors) explains measurement conditions, attribution and review limits. No PostgreSQL writes or site changes occur during collection.
+
+## Compare candidates with editions
+
+With a private review snapshot and completed collection, run `npm run data:match`. The [matching guide](docs/DATA_PIPELINE.md#normalisation-and-edition-matching) explains the offline comparison and the review statuses in `private/matching/report.json`. Even a supported proposal requires review before linking evidence to an edition.
+
+Run `npm run data:quality` to inspect missing and disputed specifications by edition. Use `npm run data:sync` to refresh the private reports offline, reuse unchanged comparisons and find candidate evidence for missing facts. See [quality reporting and incremental sync](docs/DATA_PIPELINE.md#quality-reporting-and-incremental-sync) for inputs, change tracking and recovery.
 
 ## Switching sessions
 
@@ -65,8 +79,8 @@ This checks TypeScript and runs the Node test suite against temporary files. No 
 The Linux check image runs the pipeline, catalogue model and unit checks. Run the UI checks and static builds on the host.
 
 ```sh
-docker build -t tennis-racket-dict:0.4.0 .
-docker run --rm --network none tennis-racket-dict:0.4.0
+docker build -t tennis-racket-dict:0.5.0 .
+docker run --rm --network none tennis-racket-dict:0.5.0
 ```
 
 ## Start a local PostgreSQL 18 instance

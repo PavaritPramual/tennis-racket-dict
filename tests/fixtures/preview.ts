@@ -1,4 +1,5 @@
 import type { Edition } from '../../src/lib/catalog/search.ts'
+import { aggregateSwingweight, swingweightReviews } from '../../src/lib/catalog/swingweight.ts'
 
 // Deliberately fictitious. These examples never enter the intake or approval workflow.
 const models = [
@@ -15,6 +16,15 @@ const models = [
 ] as const
 const source = {url:'https://example.invalid/fixture',credit:'Synthetic reference'}
 const editions:Edition[] = []
+function exampleRange(editionId:string,values:number[]):Edition['measurements'][number] {
+  const sources = values.map((_,i)=>({url:source.url+'-'+i,credit:'Synthetic reference '+(i+1)}))
+  const reports = values.map((value,i)=>({origin:'private-lab-'+i,urls:[sources[i]!.url],value}))
+  const reviews = swingweightReviews.parse([{editionId,condition:'strung',reports,
+    reviewer:'Fixture reviewer',reason:'Independent test reports'}])
+  const rows = values.map((value,i)=>({edition_id:editionId,condition:'strung',
+    raw_value:String(value),url:sources[i]!.url}))
+  return {field:'swingweight',unit:'kg·cm²',condition:'strung',sources,...aggregateSwingweight(rows,reviews)}
+}
 for (const [i,[brand,model,head,weight,mains,crosses,a,b]] of models.entries()) {
   for (const [j,color] of (i===1 ? [a,b,'Ivory'] : [a,b]).entries()) {
     const measure = (field:Edition['measurements'][number]['field'], value:number, unit:string,
@@ -25,7 +35,12 @@ for (const [i,[brand,model,head,weight,mains,crosses,a,b]] of models.entries()) 
       measure('weight',weight+16,'g','strung'),measure('length',27,'in'),
       measure('balance',315+i,'mm','unstrung'),measure('swingweight',320+i,'kg·cm²','strung'),
       measure('stiffness',62+i,'RA'),measure('beam',22,'mm')]
+    if (i===0) {
+      measurements[5] = exampleRange(id,j===0 ? [318,320,322,325,321] : [318,325])
+      measurements.push(measure('swingweight',290,'kg·cm²','unstrung'))
+    }
     if (i===9) {
+      measurements.splice(5,1)
       measurements[1]!.condition = 'unknown'
       measurements[0]!.value = null
       measurements[0]!.status = 'under_review'

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { citation, label, units } from './input.ts'
 import { assetPath } from './review.ts'
+import { aggregateSwingweight, observedRange, type SwingweightReviews } from './swingweight.ts'
 
 const id = z.string().regex(/^[1-9]\d*$/)
 const source = z.strictObject({url:citation, credit:label.nullable()})
@@ -13,7 +14,14 @@ const measure = z.strictObject({
   unit:label, condition:z.enum(['strung','unstrung','unknown']),
   value:z.number().positive().nullable(), status:z.enum(['verified','under_review']),
   sources:z.array(source).min(1),
-})
+  range:observedRange.optional(),
+}).refine(m => {
+  if (m.range) return m.field==='swingweight' && m.unit===units.swingweight &&
+    m.status==='verified' && m.value===null && m.condition!=='unknown' &&
+    m.range.reports<=new Set(m.sources.map(s=>s.url)).size
+  if (m.field!=='swingweight') return true
+  return m.unit===units.swingweight && (m.status==='verified')===(m.value!==null)
+}, 'Invalid swingweight measurement or range')
 const edition = z.strictObject({
   editionId:id,variantId:id,brand:label,family:label,model:label,color:label,
   releaseYear:z.int().min(1000).max(9999).nullable(),editionName:label.nullable(),
@@ -36,7 +44,7 @@ const cite = ({url,credit}: CitationRow) => ({url,credit})
 const distinct = (values: string[]) => [...new Set(values)].sort()
 const sources = (facts: Fact[]) => [...new Map(facts.map(f => [JSON.stringify(cite(f)),cite(f)])).values()]
 
-function measurements(facts: Fact[]) {
+function measurements(facts: Fact[], reviews:SwingweightReviews) {
   const groups = new Map<string,Fact[]>()
   for (const f of facts) {
     if (!Object.hasOwn(units,f.field)) continue
@@ -50,26 +58,27 @@ function measurements(facts: Fact[]) {
   }
   return [...groups.values()].map(group => {
     const first = group[0]!
+    const base = {field:first.field,condition:first.condition,unit:first.raw_unit,sources:sources(group)}
+    if (first.field==='swingweight') return {...base,...aggregateSwingweight(group,reviews)}
     const values = new Set(group.map(f => Number(f.raw_value)))
     const conflict = values.size > 1
-    return {field:first.field,condition:first.condition,unit:first.raw_unit,
-      value:conflict ? null : Number(first.raw_value),
-      status:conflict ? 'under_review' : 'verified', sources:sources(group)}
+    return {...base,value:conflict ? null : Number(first.raw_value),
+      status:conflict ? 'under_review' : 'verified'}
   })
 }
 
-function specs(facts: Fact[]) {
+export function specs(facts: Fact[], reviews:SwingweightReviews = []) {
   const values = (field:string) => distinct(facts.filter(f => f.field===field).map(f => f.raw_value))
   const patterns = values('pattern')
   const pattern = patterns.length===1 ? patterns[0]!.split('x').map(Number) : null
   return {
-    productCodes:values('product_code'),aliases:values('alias'),measurements:measurements(facts),
+    productCodes:values('product_code'),aliases:values('alias'),measurements:measurements(facts,reviews),
     pattern:pattern ? {mains:pattern[0],crosses:pattern[1]} : null,
     patternUnderReview:patterns.length>1,patternSources:sources(facts.filter(f => f.field==='pattern')),
   }
 }
 
-export async function readSnapshot(db: Client) {
+export async function readSnapshot(db: Client, reviews:SwingweightReviews = []) {
   await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
   try {
     await db.query('SET LOCAL ROLE racket_snapshot_reader')
@@ -89,7 +98,7 @@ export async function readSnapshot(db: Client) {
         return {
           editionId:e.edition_id,variantId:e.variant_id,brand:e.brand,family:e.family,model:e.model,color:e.color,
           releaseYear:e.release_year,editionName:e.edition_name,limitedStatus:e.limited_status,source: cite(e),
-          ...specs(factsByEdition.get(e.edition_id) ?? []),
+          ...specs(factsByEdition.get(e.edition_id) ?? [],reviews),
           images:(imagesByEdition.get(e.edition_id) ?? []).map(i => ({path:i.path,alt:i.alt,source: cite(i)})),
           price:p ? {currency:'USD',cents:Number(p.cents),label:p.official ? 'US launch MSRP' : 'Launch price',
             taxBasis:p.tax_basis,source:cite(p)} : null,

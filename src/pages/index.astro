@@ -3,16 +3,16 @@ import Page from '../components/Page.astro'
 import Catalogue from '../components/Catalogue.tsx'
 import { Logo } from '../components/Logo.tsx'
 import { index } from '../site/data.ts'
-import { pathFor } from '../lib/catalog/search.ts'
+import { pathFor, racketName } from '../lib/catalog/search.ts'
 ---
-<Page title="Racket Index | Tennis racket catalogue">
+<Page title="Racket Dict | Tennis racket catalogue">
   <Catalogue client:only="react">
     <div slot="fallback">
       <header><div class="mast"><Logo/></div></header>
       <main id="main" class="fallback">
         <h1>Tennis rackets</h1>
         {index.length ? index.map(item => <a href={pathFor(item.editionId)}>
-          {item.brand} {item.model} — {item.color} {item.editionName} ({item.year})
+          {racketName(item)} {item.color==='Unknown'?'':item.color} {item.editionName} {item.year==='Unknown'?'':'('+item.year+')'}
         </a>) : <p>No approved editions yet.</p>}
       </main>
     </div>

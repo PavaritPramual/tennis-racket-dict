@@ -1,6 +1,94 @@
 # Data pipeline
 
-Version 0.3.0 is a local, curator-operated pipeline. It takes one versioned JSON document per source, preserves each assertion in PostgreSQL and writes a single approved snapshot for the future site builder. It does not fetch websites, determine rights automatically, publish a site or convert currencies.
+The v0.5.0 tools discover names and collect candidate specifications on the host. The v0.3.0 intake workflow stores evidence in PostgreSQL after a separate import. Curators review claims, edition identity and rights before export. Neither workflow publishes a site or converts currencies.
+
+## Quality reporting and incremental sync
+
+Run these host commands from the repository root with a validated `private/local-review.json`. They work on local files without database credentials, AI services or a running site. The snapshot is only as current as the last authorised `data:local` export. Keep one writer at a time.
+
+| Command | Result |
+| --- | --- |
+| `npm run data:quality` | Check the snapshot alone. Read the coverage table and `private/quality/report.json` for gaps by edition. |
+| `npm run data:sync` | Check the archived sources offline, refresh collection, matching and quality, then save the latest successful comparison in `private/sync/report.json`. |
+| `npm run data:sync -- --fetch-missing` | Allow downloads of missing pinned collector files under the [collector limits](#automated-collectors). Existing invalid files still fail validation. |
+| `node --test tests/integration/collect.test.ts tests/integration/discovery.test.ts` | Exercise offline replay, incremental changes, corrupted inputs and recovery with fixtures and simulated downloads. |
+
+For the first sync, use [discovery](#dataset-discovery) first if a name queue is wanted. The sync reads the CSV selected by the discovery report and checks its digest. It never selects a different dataset or refreshes the standalone discovery report. Run discovery again to change the selected CSV or refresh its own comparison. A missing discovery report after a previous sync with a CSV stops the run. For a new upstream version, review and update the pins before fetching. There is no background polling.
+
+### Reading the reports
+
+- **Quality** covers year, colour, head size, length, pattern, beam, stiffness and separate strung and unstrung weight, balance and swingweight. Each of the 13 fields is known, missing or under review. Unknown stringing conditions are flagged separately and cannot fill either condition. A verified range counts as known. `withoutSwingweight` counts editions with no reading under any condition. Missing fields guide research and do not imply an invalid edition. The private snapshot intentionally omits images and prices.
+- **Review leads** list only missing fields with a corresponding candidate claim on a supported collector match. `possibleFields` counts distinct edition and field pairs across sources. Use `sourceKey` and `locator` to inspect the intake and the [matching report](#normalisation-and-edition-matching). Resolve conflicts, verify the exact edition, check original sources and review rights before accepting any claim. Discovery names alone never produce leads.
+- **Changes** are relative to the previous successful sync. The first run establishes a baseline with `changes: null`. Inspect added, changed and removed editions by ID, source rows by feed and locator across revisions, and names by normalised brand and model. `changes.fields` shows before and after values for the tracked fields on retained editions. Source record digests cover the collected values even when a field does not affect matching. Removed entries are signals for review. Sync never deletes evidence, edits the catalogue, imports to PostgreSQL or publishes data.
+
+### Replay and recovery
+
+Every run validates the snapshot, notices, archived bytes and parsed batches. The [sync script](../scripts/sync.ts) regenerates derived intake files from validated originals. It reuses a comparison only when the catalogue, matching code, previous report digest and comparison input agree. It always takes source references from the current inputs. Catalogue or matcher changes trigger a full comparison because even a new alias can change an existing match. Damaged matching output is rebuilt. The console shows the work performed on this run. An unchanged run preserves the prior report and its last change list.
+
+The collectors check each feed independently and report failures by feed and version. A failed feed prevents a partial collection becoming active. Successful downloads remain cached. Each report is replaced atomically, with the sync checkpoint written last. A later disk failure can leave earlier stage files ahead of the checkpoint. Resolve the error and rerun sync before using them. Restore a damaged checkpoint from a trusted local backup. Keep all reports and raw evidence private.
+
+### Release verification
+
+Run the offline integration tests above, then `npm run db:test` and `npm run data:test` with Docker. The [PostgreSQL suite](../tests/integration/pipeline.test.ts) uses synthetic data and disposable databases. It stages a generated intake twice, checks that names alone cannot create editions, distinguishes two releases, and compares private and approved snapshots before and after a rights change. A withdrawn measurement must disappear from the range and the next quality report must reflect the gap. Offline leads may still point to restricted sources because the snapshot does not carry the rights ledger. Check the original source status before acting.
+
+For an existing private catalogue, verify the selected discovery input before replaying it. Run collection offline, validate each generated intake with `npm run data:validate -- <path>`, and run matching, quality and sync twice. Compare report contents, timestamps and snapshot digests. Run the [host checks and static builds](../README.md#browse-locally) separately and confirm that the approved site contains only eligible entries. These steps do not require the development database login.
+
+## Normalisation and edition matching
+
+After discovery and collection, run `npm run data:match` on the host. This offline command compares both queues against a validated `private/local-review.json`. It reconstructs the expected source records from pinned local files, checks both intake batches and the collection manifest, and reads the original discovery CSV when available. If the discovery input changes, refresh collection with `npm run data:collect -- --offline` first. The matcher never downloads, imports, approves, edits the snapshot or writes to PostgreSQL.
+
+Read `private/matching/report.json`. Use `sourceKey` and `locator` together to find a collector record in the listed intake. Discovery entries retain CSV record numbers. The original labels, comparison keys, year hints, alternative IDs and reasons are kept separately. Check the input hashes before acting on a report. Failed validation leaves the previous report in place. An identical repeat leaves the file untouched.
+
+| Status | Meaning |
+| --- | --- |
+| `supported` | One remaining candidate, matching year, at least two comparable specifications in agreement and no flagged uncertainty. Verify the exact finish, generation and primary evidence before linking. |
+| `review` | One possible edition with insufficient evidence or unresolved context. A name-only row cannot achieve supported status. |
+| `ambiguous` | Several viable editions remain. No ID is proposed. |
+| `conflict` | All name candidates disagree on at least one checked field. Inspect the observed and expected values. Different model and release years can describe different timelines. |
+| `unmatched` | No matching brand and model key. Research spelling and coverage before creating anything. |
+
+The [matcher](../src/lib/catalog/matching.ts) normalises typography, selected brand spellings, repeated brand prefixes, Plus and +, pattern notation and explicit generation or version suffixes. It compares canonical names, verified aliases and appended known colour or edition labels. It keeps variant letters, pattern numbers, decimals and extension markers. A missing finish never breaks a tie. Generation and year hints from labels do not become catalogue facts. Product codes alone do not select a winner.
+
+Exact comparisons use head size in in², length in inches, explicitly unstrung weight in grams and paired string counts. No swingweight or estimated tolerances determine identity. Review all proposals, including supported ones. Multiple observations for the same ID may share a measurement origin. Use the existing evidence review workflow for any subsequent decision.
+
+## Automated collectors
+
+Run `npm run data:collect` from the repository root on Node.js 24. The command downloads missing files from two reviewed repository revisions and checks their SHA-256 digests on every run. Use `npm run data:collect -- --offline` to require local copies. No database login or AI service is used. The command runs on demand. It does not follow a moving branch or schedule background work.
+
+| Input | Scope and interpretation |
+| --- | --- |
+| [Stringbed catalogue](https://github.com/simplesessions/stringbed/blob/3f6854d87c1107ae5fe29baaddd797e84ea7a9ab/assets/catalog.json) by Charles Kihe, [MIT](https://github.com/simplesessions/stringbed/blob/3f6854d87c1107ae5fe29baaddd797e84ea7a9ab/LICENSE) | Read the stock model fields using the [spec schema](https://github.com/simplesessions/stringbed/blob/3f6854d87c1107ae5fe29baaddd797e84ea7a9ab/src/core/spec.ts). This is a model catalogue. Verify physical measurements against primary evidence. Ignore meshes, colours and generated assets. |
+| [PJ Cup racket data](https://github.com/pj-cup/racket/blob/6476f090801661b810705d841f261587451afe3d/docs/data/rackets.js), [MIT](https://github.com/pj-cup/racket/blob/6476f090801661b810705d841f261587451afe3d/LICENSE) | Parse the array as JSON5 without executing the script. Convert unstrung balance from cm to mm. The file attributes strung swingweight and stiffness readings to Tennis Warehouse. Avoid counting a direct report from the same lab twice. Leave stiffness condition unknown. |
+
+The [allowlist](../scripts/collect.ts) fixes the two repositories, file paths, revisions and expected digests for both data and notices. Review the notice, field definitions and origin of measurements before updating any pin. Each run requests at most one licence and one data file per feed, sequentially, with a 20 second timeout and 4 MiB cap per file. No redirects or automatic retries. The licence is checked first. An upstream licence does not automatically clear underlying measurements or images for publication.
+
+The active manifest is `private/collection/report.json`. Each source has its own directory containing the original `LICENSE`, `source.txt` and a validated `intake-<hash>.json`. Use the manifest's `intake` path relative to `private/collection/` and join each candidate ID to its row locator. Inspect the original bytes to verify applicability. Model year is a hint only. Variable beam profiles remain in the report, separate from scalar claims. The active manifest changes only after both feeds succeed. A failed attempt can leave reusable files on disk. Correct any reported problem and rerun before relying on the report.
+
+Run [discovery](#dataset-discovery) first to include name comparisons. The collector verifies the referenced CSV and matches each brand and model using the same name rules. Multiple source records can map to one name. Missing discovery input yields null comparison totals. The collector keeps all other records available for research. A candidate does not create an edition or establish a release date. No candidate reaches either site build through this command.
+
+Check the offline workflow with `node --test tests/integration/collect.test.ts tests/integration/discovery.test.ts`. Before importing a generated batch, inspect the sources, resolve any licensing questions and follow the staging and review process below.
+
+## Dataset discovery
+
+The first part of v0.5.0 compares a two-column CSV with the most recent private review on disk. Run these commands on the host after installing dependencies. This stage works without Docker, credentials or an AI service.
+
+| Command | Behaviour |
+| --- | --- |
+| `npm run data:discover` | Download the [pinned CSV](https://github.com/LukeBatten17/tennis-racquets-and-strings-dataset/blob/cf2ea005cb8fd99711ff5a4d75bf62209510068c/standard_datasets/racquets.csv) once, check its SHA-256 and reuse the local copy. Compare with `private/local-review.json`. |
+| `npm run data:discover -- private/names.csv` | Read a local file with the same format offline. The original filename and content digest identify the input. |
+| `npm run data:discover -- --without-catalogue` | Group names without a snapshot. All candidates are `uncompared`. This flag also works with a local CSV path. |
+| `node --test tests/integration/discovery.test.ts` | Exercise offline imports, repeat runs, input changes and failure recovery in temporary directories. |
+
+Use UTF-8 CSV up to 4 MiB with exactly the header `racquet_brands,racquet_models` and nonempty labels. A UTF-8 BOM, quoted commas and escaped quotes are supported. Empty lines are skipped. A malformed record stops the import. The [host script](../scripts/discover.ts) pins the source revision and digest together. Verify both against the upstream repository when updating the default dataset.
+
+Successful runs maintain the source archive and the latest report in the private directory.
+
+- `private/discovery/sources/<sha256>.csv` preserves the original bytes. Identical files share one copy.
+- `private/discovery/report.json` is the latest generated comparison for **one** input. It includes the source, catalogue digest, counts and candidates with their source record numbers and possible edition IDs. Record 1 is the header. Count nonempty CSV records, including repeats. Save review decisions separately. Changing the input or comparison mode replaces this report after validation. Repeating identical inputs leaves it unchanged.
+
+The [matcher](../src/lib/catalog/discovery.ts) compares brand and model names in lowercase after Unicode NFC normalisation, trimming and collapsing runs of whitespace. It retains punctuation, word boundaries, years and suffixes such as `+`. It checks models and aliases within the same brand. A group can point to zero (`unmatched`), one (`possible`) or multiple (`ambiguous`) edition IDs. Even a unique name match needs evidence of generation and finish. An unmatched name can be a spelling variation.
+
+Prioritise unmatched groups for research and inspect ambiguous results against the original CSV. Obtain edition-specific evidence before using the intake workflow below. Discovery never creates editions, product codes, specifications, rights decisions or website entries. A missing or invalid comparison snapshot stops the normal command. Refresh it after approved local changes before repeating the comparison.
 
 ## Start here
 
@@ -66,6 +154,44 @@ Each review file is a strict object with a reviewer, reason and nonempty actions
 4. Use a `price` action only for a linked manufacturer USD launch claim. The price decision and claim approval must both be current. A conflicting top-tier price, missing rights or a lower-priority selection suppresses the amount. A foreign quote cannot be selected through this CLI.
 5. To register an image, use an `image` action with `editionId`, `sourceId`, `path` such as `/images/rackets/example.webp` and `alt`. An `asset` action takes the returned `assetId`, `permission` and `decision`. Image permission and source rights must both be allowed. Only references are exported. The site build must verify the actual file separately.
 6. Decisions are `pending`, `approved` or `rejected`. The latest event for an edition, claim link, selected price or asset wins. Revoke an edition with a rejection and `publicExport: false`. Repeat export after any change. A revoked claim for one edition leaves another edition's link intact.
+
+## Local review
+
+`npm run data:local` writes `private/local-review.json` from a read-only transaction on the development database. The [local query](../src/lib/catalog/local-review.ts) requires accepted batches, matched rows, candidate sources, current factual approvals and an exact identity match. It includes pending rights for private inspection. Restricted sources, internal examples, images and prices are excluded. This command leaves publication decisions and the approved snapshot untouched. Re-run it after changes and rebuild the local review with `npm run build:demo`. Do not upload private snapshots or preview directories.
+
+Run `npm run data:coverage` on the host to count known, unknown and disputed fields in the private snapshot. It uses the same values as catalogue search, so only explicitly unstrung weights count. To compare an earlier snapshot from the same database, run `npm run data:coverage -- private/before.json` with your saved file. The report separates filled, lost and changed values for existing edition IDs. New entries only affect the current totals. Invalid snapshots and missing baseline IDs stop the comparison. The command does not connect to PostgreSQL.
+
+For museum records, identify the specimen in the edition name and the measurement sample. A collection date or a match appearance is not evidence of a retail launch. Keep the release year empty without independent supporting evidence. Do not transfer a player's frame measurements to retail variants.
+
+## Swingweight review and aggregation
+
+The [aggregator](../src/lib/catalog/swingweight.ts) runs during both `data:local` and `data:export`, **after** the corresponding evidence and rights filters. No new migration is required. Preserve the existing approval process for every claim. An edition match or a second website does not establish an independent measurement.
+
+Inspect `npm run data:queue` for the private observation details, including value, source URL, method, sample and statistic. Check identical editions, comparable measurement methods and the original lab or report. Keep strung and unstrung readings separate. Do not mix a frame sample with a republished average that includes it. Treat copied values as one origin, including a reseller repeating a lab result. Never infer independence from different URLs or different numbers.
+
+For groups with verified independent origins, maintain the optional, ignored `private/swingweight-origins.json` on the curator's machine. Record one decision per edition ID and known stringing condition. The example below uses fictional data. URLs and numbers must match eligible claims exactly. Use the same origin entry for all copies of a report. Back up the private decisions with the other review files.
+
+```json
+[
+  {
+    "editionId": "90001",
+    "condition": "strung",
+    "reviewer": "Example curator",
+    "reason": "Distinct labs tested stock frames under comparable conditions.",
+    "reports": [
+      {"origin":"lab-a-test-1","value":318,"urls":["https://example.invalid/a","https://example.invalid/copy"]},
+      {"origin":"lab-b-test-2","value":320,"urls":["https://example.invalid/b"]},
+      {"origin":"lab-c-test-3","value":325,"urls":["https://example.invalid/c"]}
+    ]
+  }
+]
+```
+
+Re-export and rebuild after changing a decision. A private review cannot add missing values to the export. Each active origin contributes once, including distinct origins that agree on a value. Withdrawal of the last eligible citation for an origin removes it from the calculation. Conflicting readings at the same URL, missing attribution for differing values or a changed multi-source group require review. Without origin decisions, identical readings can still show a single reported value. Unknown stringing conditions never form a range.
+
+One eligible value stays a scalar. Two independent reports show observed bounds. Three or more add the median of sorted values, averaging the middle pair for even counts. As an initial editorial check, a spread greater than 10% of the median sends the entire group to **Under review**. This heuristic does not define a manufacturing tolerance. Retain the original claims and inspect them before changing a decision. Never trim extremes automatically.
+
+Snapshot v1 adds an optional `range` field only to verified swingweight measurements. It carries `min`, `max`, `reports` and `median` (null at two). The scalar `value` stays null for a range. The detail page cites eligible sources and explains the estimate. Older scalar snapshots remain readable. The public search index contains neither the aggregate nor the origin decisions.
 
 ## Output boundary
 

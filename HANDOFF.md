@@ -1,4 +1,4 @@
-# Racket Index project checkpoint
+# Racket Dict project checkpoint
 
 ## Resume in the same checkout
 
@@ -6,13 +6,17 @@ The agent checks [AGENTS.md](AGENTS.md), the latest request, `git status --short
 
 ## Last verified milestone
 
-- Local release `v0.4.0` adds the Club Green catalogue and static edition profiles to the v0.3.0 [data pipeline](docs/DATA_PIPELINE.md). TypeScript, Astro diagnostics, 11 unit tests, six Chrome tests and both builds passed. Mobile checks used 348 px and 390 px viewports in desktop Chrome. See [local commands](README.md#browse-locally).
-- `npm run demo` uses 21 fictional editions on port 4322. Keep the working files under `.catalogue/` private. Only the verified `dist/` output from `npm run build` is a future deployment candidate.
-- The last local [snapshot](src/lib/catalog/snapshot.ts) used schema version 1 with zero eligible editions. Check the ignored file `data/approved/catalogue.json` before relying on it. Keep synthetic preview data separate from approved data. [Pricing](docs/PRICING.md) allows direct manufacturer USD launch prices only.
-- The Windows development setup uses Docker PostgreSQL on `127.0.0.1:5433`. A separate Windows service uses 5432. Verify the target before any database work. Credentials, the database volume, backups and generated exports stay outside Git.
+Local release `v0.5.0` covers all five [Data Pipeline v2 steps](docs/IMPLEMENTATION_PLAN.md#data-pipeline-v2-work-sequence). The catalogue is Racket Dict. Run the [release checks](docs/DATA_PIPELINE.md#release-verification) before relying on a later checkout.
+
+- Node 24 passed type checking, 29 unit tests, eight offline integration tests, four disposable PostgreSQL 18 tests and eight Chrome tests with desktop and mobile viewport sizes. Astro diagnostics were clean. The Linux check image installed from the lockfile and passed its type and unit checks. Rollback, repeat migration, checksum drift and backup restoration passed in isolation.
+- [Discovery](docs/DATA_PIPELINE.md#dataset-discovery) grouped 1,309 rows into 1,294 names. [Collection](docs/DATA_PIPELINE.md#automated-collectors) supplied 476 records and 2,629 claims including 94 strung swingweights. Replaying both archived intakes in a disposable database created no duplicates, editions or review events. Both snapshot paths stayed empty there. The development database was not used.
+- [Matching](docs/DATA_PIPELINE.md#normalisation-and-edition-matching) found 42 supported proposals for 35 editions, 19 records needing review, 29 conflicts and 386 unmatched records. [Quality and sync](docs/DATA_PIPELINE.md#quality-reporting-and-incremental-sync) found 14 leads for 20 distinct gaps across 13 editions. Replay reused all 1,770 comparisons and preserved the reports, intakes and snapshots. Check identity, original measurements and rights before acting on a lead.
+- The private review covers 131 editions across 14 brands. All have head size, 128 have length, 105 have string pattern and 100 have explicit unstrung weight. Of 30 single swingweights, six have unknown stringing conditions. No real edition qualifies for a [range](docs/DATA_PIPELINE.md#swingweight-review-and-aggregation) yet. The new cross-stage test verifies independent reports and withdrawal with fictional evidence.
+- Use `npm run demo` for the private site at 127.0.0.1:4322. The local build verified 131 editions and the approved build verified zero. Keep `private/`, `.catalogue/` and ignored exports out of Git. Only verified `dist/` is a future deployment candidate. Follow the [USD policy](docs/PRICING.md).
+- The development setup uses Docker PostgreSQL at 127.0.0.1:5433. Another service uses 5432. Verify the target and authorisation before database access. Keep credentials, volumes and backups private.
 
 ## Next planned milestone
 
-v0.5.0 Cloudflare Preview remains pending. Before an authorised preview, review the approved snapshot, image rights and static output with the owner. Verify real edition data when available. Follow the [implementation plan](docs/IMPLEMENTATION_PLAN.md). No push or deployment was made for v0.4.0.
+Cloudflare Preview is v0.6.0. Review the approved snapshot, image rights and static output with the owner before any upload. The [Image Pipeline](docs/IMPLEMENTATION_PLAN.md#image-pipeline) remains planned. No images were collected. Keep Git local until the owner requests a push with the intended account.
 
 Local design references are in `C:\Users\User\Documents\Codex\2026-12-30\new-chat\outputs`. Consult `Club-Green.png`, `Racket-Wireframe-V2.2.pdf`, `Racket-Profile-A.pdf` and `Racket-Visual-Design.pdf` for layout only. Check publication rights separately.

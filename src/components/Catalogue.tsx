@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { encodeState, fields, orders, parseState, pathFor, results, type Item, type Sort } from '../lib/catalog/search.ts'
+import { encodeState, fields, orders, parseState, pathFor, racketName, results, facets, numeric, setRange, units, type Item, type Sort } from '../lib/catalog/search.ts'
 import { Logo } from './Logo.tsx'
 import { Facts, Paint, Photo } from './Frame.tsx'
 import { Choices, Drawer, toggle } from './Filters.tsx'
@@ -51,7 +51,12 @@ function Preview({item}:{item:Item}) {
     <div className="byline"><b>{item.brand}</b><span>{item.year}</span></div>
     <h2>{item.model}</h2>
     <Paint item={item}/>
-    <Photo item={item}/>
+    {item.image ? <Photo item={item}/> :
+      <dl className="overview">
+        <div><dt>Family</dt><dd>{item.family}</dd></div>
+        <div><dt>Length</dt><dd>{item.length}</dd></div>
+        {!!item.productCodes.length && <div><dt>Product code</dt><dd>{item.productCodes.join(', ')}</dd></div>}
+      </dl>}
     <Facts item={item}/>
     <a className="primary" href={pathFor(item.editionId)} onClick={()=>remember(item.editionId)}>
       View details <span aria-hidden="true">→</span>
@@ -86,6 +91,7 @@ function Browse({items}:{items:Item[]}) {
   const matches = results(items,query,filters,order)
   const selected = matches.find(item=>item.editionId===state.selected)
   const active = fields.flatMap(key=>(filters[key] ?? []).map(value=>({key,value})))
+  const ranges = numeric.filter(key=>filters.ranges?.[key])
   function update(patch:Partial<State>) {
     const next = {...state,...patch}
     if (next.selected && !results(items,next.query,next.filters,next.order).some(i=>i.editionId===next.selected)) {
@@ -120,7 +126,13 @@ function Browse({items}:{items:Item[]}) {
             {orders.map(o=><option key={o}>{o}</option>)}
           </select>
         </div>
-        {!!active.length && <div className="chips">
+        {!!(active.length+ranges.length) && <div className="chips">
+          {ranges.map(key=>{
+            const {min,max}=filters.ranges![key]!
+            return <button key={key} onClick={()=>apply(setRange(filters,key,'',''))}>
+              {facets[key]} {min && max ? min+'–'+max : min ? '≥ '+min : '≤ '+max} {units[key]} <span aria-hidden="true">×</span>
+            </button>
+          })}
           {active.map(({key,value})=><button key={key+value} onClick={()=>apply(toggle(filters,key,value))}>
             {value} <span aria-hidden="true">×</span>
           </button>)}
@@ -139,8 +151,8 @@ function Browse({items}:{items:Item[]}) {
               <button className="row" data-edition={item.editionId} aria-pressed={picked}
                 onClick={()=>update({selected:picked?'':item.editionId})}>
                 {picked && <span className="tick" aria-hidden="true">✓</span>}
-                {grid && <Photo item={item}/>}
-                <span className="name"><b>{item.brand} {item.model}</b><Paint item={item}/></span>
+                {grid && item.image && <Photo item={item}/>}
+                <span className="name"><b>{racketName(item)}</b><Paint item={item}/></span>
                 <span className="year">{item.year}</span>
                 {grid ? <Facts item={item}/> : <>
                   <span><span className="sr">Head size </span>{item.head}</span>
