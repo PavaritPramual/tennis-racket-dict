@@ -39,7 +39,7 @@ function discoveryIndex(root:string) {
   const csv = readSource(join(dir,'sources',source.sha256 + '.csv'))
   if (digest(csv) !== source.sha256) throw new Error('Discovery archive hash mismatch')
   const names = discover(csv,null).candidates
-  return {sha256:source.sha256, index:new Map(names.map(n=>[keyFor(n.brand,n.model),n.records]))}
+  return {sha256:source.sha256, names, index:new Map(names.map(n=>[keyFor(n.brand,n.model),n.records]))}
 }
 
 async function capture(file:string, url:string, hash:string, offline:boolean) {
@@ -57,16 +57,17 @@ function save(file:string, data:string) {
   return true
 }
 
-export async function runCollection(root:string, offline:boolean, sources:readonly Feed[] = feeds) {
+async function prepareCollection(root:string, offline:boolean, sources:readonly Feed[]) {
   const discovery = discoveryIndex(root)
   const dir = join(root,'private/collection')
   const reports = []
+  const inputs = []
   const matches = new Set<string>()
   for (const feed of sources) {
     const {key,repo,version,publisher,sha256,licenseSha256,provenance} = feed
     const captureDir = key + '-' + version
     const folder = join(dir,captureDir)
-    mkdirSync(folder,{recursive:true})
+    if (!offline) mkdirSync(folder,{recursive:true})
     const base = 'https://raw.githubusercontent.com/' + repo + '/' + version + '/'
     const url = base + feed.path
     await capture(join(folder,'LICENSE'),base + 'LICENSE',licenseSha256,offline)
@@ -79,7 +80,7 @@ export async function runCollection(root:string, offline:boolean, sources:readon
     }
     const {hash} = parseBatch(batch)
     const intake = captureDir + '/intake-' + hash + '.json'
-    save(join(dir,intake),JSON.stringify(batch,null,2) + '\n')
+    inputs.push({intake,source:batch.source,records,batch})
     const candidates = records.map(({claims,...row})=>{
       const name = keyFor(row.brand,row.model)
       const discoveryRecords = discovery?.index.get(name) ?? []
@@ -94,12 +95,31 @@ export async function runCollection(root:string, offline:boolean, sources:readon
     reports.push({summary, source:batch.source, sha256, licenseSha256, provenance, intake, candidates})
   }
 
-  // Only switch the active report when every feed and batch has passed validation.
   const output = join(dir,'report.json')
   const matchedNames = discovery ? matches.size : null
   const report = {schemaVersion:1, discoverySha256:discovery?.sha256 ?? null, matchedNames, reports}
-  const changed = save(output,JSON.stringify(report,null,2) + '\n')
-  return {output,changed,matchedNames,feeds:reports.map(r=>r.summary)}
+  return {dir, output, report, inputs, names:discovery?.names ?? []}
+}
+
+const encode = (data:unknown) => JSON.stringify(data,null,2) + '\n'
+
+export async function runCollection(root:string, offline:boolean, sources:readonly Feed[] = feeds) {
+  const {dir,output,report,inputs} = await prepareCollection(root,offline,sources)
+  for (const {intake,batch} of inputs) save(join(dir,intake),encode(batch))
+  // Only switch the active report when every feed and batch has passed validation.
+  const changed = save(output,encode(report))
+  return {output,changed,matchedNames:report.matchedNames,feeds:report.reports.map(r=>r.summary)}
+}
+
+// Rebuild expected inputs from pinned local bytes. Never follow paths from the manifest.
+export async function verifiedCollection(root:string, sources:readonly Feed[] = feeds) {
+  const {dir,output,report,inputs,names} = await prepareCollection(root,true,sources)
+  const manifest = encode(report)
+  if (readFileSync(output,'utf8') !== manifest ||
+      inputs.some(({intake,batch})=>readFileSync(join(dir,intake),'utf8') !== encode(batch))) {
+    throw new Error('Collection differs from its source archives. Check inputs and rerun data:collect.')
+  }
+  return {inputs,names,discoverySha256:report.discoverySha256,collectionSha256:digest(manifest)}
 }
 
 if (import.meta.main) {

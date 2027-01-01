@@ -2,6 +2,24 @@
 
 The v0.5.0 tools discover names and collect candidate specifications on the host. The v0.3.0 intake workflow stores evidence in PostgreSQL after a separate import. Curators review claims, edition identity and rights before export. Neither workflow publishes a site or converts currencies.
 
+## Normalisation and edition matching
+
+After discovery and collection, run `npm run data:match` on the host. This offline command compares both queues against a validated `private/local-review.json`. It reconstructs the expected source records from pinned local files, checks both intake batches and the collection manifest, and reads the original discovery CSV when available. If the discovery input changes, refresh collection with `npm run data:collect -- --offline` first. The matcher never downloads, imports, approves, edits the snapshot or writes to PostgreSQL.
+
+Read `private/matching/report.json`. Use `sourceKey` and `locator` together to find a collector record in the listed intake. Discovery entries retain CSV record numbers. The original labels, comparison keys, year hints, alternative IDs and reasons are kept separately. Check the input hashes before acting on a report. Failed validation leaves the previous report in place. An identical repeat leaves the file untouched.
+
+| Status | Meaning |
+| --- | --- |
+| `supported` | One remaining candidate, matching year, at least two comparable specifications in agreement and no flagged uncertainty. Verify the exact finish, generation and primary evidence before linking. |
+| `review` | One possible edition with insufficient evidence or unresolved context. A name-only row cannot achieve supported status. |
+| `ambiguous` | Several viable editions remain. No ID is proposed. |
+| `conflict` | All name candidates disagree on at least one checked field. Inspect the observed and expected values. Different model and release years can describe different timelines. |
+| `unmatched` | No matching brand and model key. Research spelling and coverage before creating anything. |
+
+The [matcher](../src/lib/catalog/matching.ts) normalises typography, selected brand spellings, repeated brand prefixes, Plus and +, pattern notation and explicit generation or version suffixes. It compares canonical names, verified aliases and appended known colour or edition labels. It keeps variant letters, pattern numbers, decimals and extension markers. A missing finish never breaks a tie. Generation and year hints from labels do not become catalogue facts. Product codes alone do not select a winner.
+
+Exact comparisons use head size in in², length in inches, explicitly unstrung weight in grams and paired string counts. No swingweight or estimated tolerances determine identity. Review all proposals, including supported ones. Multiple observations for the same ID may share a measurement origin. Use the existing evidence review workflow for any subsequent decision.
+
 ## Automated collectors
 
 Run `npm run data:collect` from the repository root on Node.js 24. The command downloads missing files from two reviewed repository revisions and checks their SHA-256 digests on every run. Use `npm run data:collect -- --offline` to require local copies. No database login or AI service is used. The command runs on demand. It does not follow a moving branch or schedule background work.

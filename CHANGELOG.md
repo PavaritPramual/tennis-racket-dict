@@ -4,6 +4,8 @@ Version numbers follow the [project's Semantic Versioning policy](docs/IMPLEMENT
 
 ## Unreleased
 
+- Added offline edition matching for collected specifications and discovered names. The private report explains conflicting values and keeps unresolved editions separate.
+- Planned the Image Pipeline for private references, cleared photos, credited contributions and labelled 3D illustrations.
 - Added on-demand specification collection from pinned Stringbed and PJ Cup data, private evidence archives, offline replay and discovery name comparisons.
 - Started Data Pipeline v2 with private CSV discovery, repeatable source downloads and model or alias comparisons against the local catalogue. Moved Cloudflare Preview to v0.6.0.
 - Avoid repeating the brand in combined labels when it is part of the documented model name.
