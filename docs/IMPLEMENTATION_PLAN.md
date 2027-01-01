@@ -41,6 +41,16 @@ The [pipeline guide](./DATA_PIPELINE.md) covers the local v0.3.0 commands and [i
 
 These are work items within v0.5.0. Align package versions on the release branch once the milestone passes verification.
 
+## Image Pipeline
+
+Planned work after edition matching. The preview can proceed with the existing photo fallback. No image collection, outreach or publication is authorised by this plan.
+
+1. **Discover references**. Prefer rights-cleared manufacturer photography, original contributions, licensed archives and Wikimedia Commons. Use permitted second-hand listings and collector references to research older frames. Record the source URL, item ID, capture date and visible features. Retain image bytes only when permitted. Keep private references separate from publishable assets.
+2. **Identify the specimen**. Check generation, colourway, reissue year and variant against the exact edition. Compare both faces, throat markings, butt cap, grommets, bumper and string pattern. Flag custom paint, replacement parts, uncertain provenance and mismatched editions for review. Do not transfer a player's customisations to the retail model.
+3. **Review rights and privacy**. Keep the photographer, credit, licence or written permission, scope for derivatives and evidence of consent per image. A marketplace listing or dataset licence alone does not clear a third-party photo. Check visible names, contact details and location metadata. Obtain consent for community submissions and use the existing source and asset review gates. Record withdrawal and rebuild without revoked assets.
+4. **Prepare multiple views**. Produce transparent WebP thumbnails and detail views with consistent framing, accessible alt text and credits. For cleared, verified models, pilot rendering 5–10 frames before scaling up. Label renders **3D Illustration** and never present a generated view as photographic evidence. Keep **Photo unavailable** when no photo qualifies.
+5. **Verify the build**. Test two colourways of the same model, a reference-only listing, an authorised contributor photo, a revoked image and a labelled render. Confirm that only approved derivatives for the correct edition appear in the public build, with required attribution. Check mobile and desktop layouts. Review storage dependencies before any migration.
+
 ## First end-to-end scenario
 
 The [browser suite](../tests/e2e/catalogue.test.ts) uses two fictional releases with code `RI-101` and distinct IDs, colours and years. Search for the code and filter to the later year. Expect one edition in either view. Check that returning from a profile restores the selection, scroll position and focus. Verify approved output separately and require zero records from that private fixture.
