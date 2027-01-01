@@ -2,6 +2,28 @@
 
 Version 0.3.0 is a local, curator-operated pipeline. It takes one versioned JSON document per source, preserves each assertion in PostgreSQL and writes a single approved snapshot for the future site builder. It does not fetch websites, determine rights automatically, publish a site or convert currencies.
 
+## Dataset discovery
+
+The first part of v0.5.0 compares a two-column CSV with the most recent private review on disk. Run these commands on the host after installing dependencies. This stage works without Docker, credentials or an AI service.
+
+| Command | Behaviour |
+| --- | --- |
+| `npm run data:discover` | Download the [pinned CSV](https://github.com/LukeBatten17/tennis-racquets-and-strings-dataset/blob/cf2ea005cb8fd99711ff5a4d75bf62209510068c/standard_datasets/racquets.csv) once, check its SHA-256 and reuse the local copy. Compare with `private/local-review.json`. |
+| `npm run data:discover -- private/names.csv` | Read a local file with the same format offline. The original filename and content digest identify the input. |
+| `npm run data:discover -- --without-catalogue` | Group names without a snapshot. All candidates are `uncompared`. This flag also works with a local CSV path. |
+| `node --test tests/integration/discovery.test.ts` | Exercise offline imports, repeat runs, input changes and failure recovery in temporary directories. |
+
+Use UTF-8 CSV up to 4 MiB with exactly the header `racquet_brands,racquet_models` and nonempty labels. A UTF-8 BOM, quoted commas and escaped quotes are supported. Empty lines are skipped. A malformed record stops the import. The [host script](../scripts/discover.ts) pins the source revision and digest together. Verify both against the upstream repository when updating the default dataset.
+
+Successful runs maintain the source archive and the latest report in the private directory.
+
+- `private/discovery/sources/<sha256>.csv` preserves the original bytes. Identical files share one copy.
+- `private/discovery/report.json` is the latest generated comparison for **one** input. It includes the source, catalogue digest, counts and candidates with their source record numbers and possible edition IDs. Record 1 is the header. Count nonempty CSV records, including repeats. Save review decisions separately. Changing the input or comparison mode replaces this report after validation. Repeating identical inputs leaves it unchanged.
+
+The [matcher](../src/lib/catalog/discovery.ts) compares brand and model names in lowercase after Unicode NFC normalisation, trimming and collapsing runs of whitespace. It retains punctuation, word boundaries, years and suffixes such as `+`. It checks models and aliases within the same brand. A group can point to zero (`unmatched`), one (`possible`) or multiple (`ambiguous`) edition IDs. Even a unique name match needs evidence of generation and finish. An unmatched name can be a spelling variation.
+
+Prioritise unmatched groups for research and inspect ambiguous results against the original CSV. Obtain edition-specific evidence before using the intake workflow below. Discovery never creates editions, product codes, specifications, rights decisions or website entries. A missing or invalid comparison snapshot stops the normal command. Refresh it after approved local changes before repeating the comparison.
+
 ## Start here
 
 Use Node 24.12+ in the 24.x line. Follow the [database setup](../README.md#start-a-local-postgresql-18-instance) first. The database commands expect the project's local Compose service, its matching ignored `.env`, and migrations 001–003. A clean database exports an empty array. Run these commands from the repository root.
