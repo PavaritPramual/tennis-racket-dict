@@ -1,6 +1,23 @@
 # Data pipeline
 
-Version 0.3.0 is a local, curator-operated pipeline. It takes one versioned JSON document per source, preserves each assertion in PostgreSQL and writes a single approved snapshot for the future site builder. It does not fetch websites, determine rights automatically, publish a site or convert currencies.
+The v0.5.0 tools discover names and collect candidate specifications on the host. The v0.3.0 intake workflow stores evidence in PostgreSQL after a separate import. Curators review claims, edition identity and rights before export. Neither workflow publishes a site or converts currencies.
+
+## Automated collectors
+
+Run `npm run data:collect` from the repository root on Node.js 24. The command downloads missing files from two reviewed repository revisions and checks their SHA-256 digests on every run. Use `npm run data:collect -- --offline` to require local copies. No database login or AI service is used. The command runs on demand. It does not follow a moving branch or schedule background work.
+
+| Input | Scope and interpretation |
+| --- | --- |
+| [Stringbed catalogue](https://github.com/simplesessions/stringbed/blob/3f6854d87c1107ae5fe29baaddd797e84ea7a9ab/assets/catalog.json) by Charles Kihe, [MIT](https://github.com/simplesessions/stringbed/blob/3f6854d87c1107ae5fe29baaddd797e84ea7a9ab/LICENSE) | Read the stock model fields using the [spec schema](https://github.com/simplesessions/stringbed/blob/3f6854d87c1107ae5fe29baaddd797e84ea7a9ab/src/core/spec.ts). This is a model catalogue. Verify physical measurements against primary evidence. Ignore meshes, colours and generated assets. |
+| [PJ Cup racket data](https://github.com/pj-cup/racket/blob/6476f090801661b810705d841f261587451afe3d/docs/data/rackets.js), [MIT](https://github.com/pj-cup/racket/blob/6476f090801661b810705d841f261587451afe3d/LICENSE) | Parse the array as JSON5 without executing the script. Convert unstrung balance from cm to mm. The file attributes strung swingweight and stiffness readings to Tennis Warehouse. Avoid counting a direct report from the same lab twice. Leave stiffness condition unknown. |
+
+The [allowlist](../scripts/collect.ts) fixes the two repositories, file paths, revisions and expected digests for both data and notices. Review the notice, field definitions and origin of measurements before updating any pin. Each run requests at most one licence and one data file per feed, sequentially, with a 20 second timeout and 4 MiB cap per file. No redirects or automatic retries. The licence is checked first. An upstream licence does not automatically clear underlying measurements or images for publication.
+
+The active manifest is `private/collection/report.json`. Each source has its own directory containing the original `LICENSE`, `source.txt` and a validated `intake-<hash>.json`. Use the manifest's `intake` path relative to `private/collection/` and join each candidate ID to its row locator. Inspect the original bytes to verify applicability. Model year is a hint only. Variable beam profiles remain in the report, separate from scalar claims. The active manifest changes only after both feeds succeed. A failed attempt can leave reusable files on disk. Correct any reported problem and rerun before relying on the report.
+
+Run [discovery](#dataset-discovery) first to include name comparisons. The collector verifies the referenced CSV and matches each brand and model using the same name rules. Multiple source records can map to one name. Missing discovery input yields null comparison totals. The collector keeps all other records available for research. A candidate does not create an edition or establish a release date. No candidate reaches either site build through this command.
+
+Check the offline workflow with `node --test tests/integration/collect.test.ts tests/integration/discovery.test.ts`. Before importing a generated batch, inspect the sources, resolve any licensing questions and follow the staging and review process below.
 
 ## Dataset discovery
 

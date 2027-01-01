@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { digest, download, readSource, replaceFile } from './source-files.ts'
 import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { discover } from '../src/lib/catalog/discovery.ts'
@@ -11,38 +11,6 @@ const pinned = {
     version + '/standard_datasets/racquets.csv',
   version,
   sha256:'cf8851218532c353dff5db437e67880f758ed2d43b7d1a6225e66af02259ad96',
-}
-const digest = (data:Buffer) => createHash('sha256').update(data).digest('hex')
-const limit = 4 * 1024 * 1024
-
-function readCsv(file:string) {
-  const info = statSync(file)
-  if (!info.isFile() || info.size > limit) throw new Error('Expected a CSV file up to 4 MiB')
-  return readFileSync(file)
-}
-
-async function download() {
-  const response = await fetch(pinned.url, {redirect:'error',signal:AbortSignal.timeout(20000)})
-  if (!response.ok || !response.body) throw new Error('Dataset download failed with HTTP ' + response.status)
-  const chunks:Uint8Array[] = []
-  let size = 0
-  for await (const chunk of response.body) {
-    size += chunk.byteLength
-    if (size > limit) throw new Error('Dataset exceeds 4 MiB')
-    chunks.push(chunk)
-  }
-  return Buffer.concat(chunks)
-}
-
-function replaceFile(file:string, data:string | Buffer) {
-  const tmp = file + '.' + randomUUID() + '.tmp'
-  try {
-    writeFileSync(tmp,data,{flag:'wx'})
-    renameSync(tmp,file)
-  } catch (error) {
-    if (existsSync(tmp)) unlinkSync(tmp)
-    throw error
-  }
 }
 
 export async function runDiscovery(root:string, args:string[]) {
@@ -60,7 +28,7 @@ export async function runDiscovery(root:string, args:string[]) {
   const cache = (hash:string) => join(dir,'sources',hash + '.csv')
   const archive = cache(pinned.sha256)
   const cached = !file && existsSync(archive)
-  const bytes = file ? readCsv(file) : cached ? readCsv(archive) : await download()
+  const bytes = file ? readSource(file) : cached ? readSource(archive) : await download(pinned.url)
   const sha256 = digest(bytes)
   if (!file && sha256 !== pinned.sha256) throw new Error('Dataset differs from the pinned revision')
   const source = file ? {filename:basename(file),sha256} : pinned
@@ -74,7 +42,7 @@ export async function runDiscovery(root:string, args:string[]) {
   mkdirSync(dirname(raw),{recursive:true})
   if (!cached) {
     if (!existsSync(raw)) replaceFile(raw,bytes)
-    else if (!readCsv(raw).equals(bytes)) throw new Error('Cached CSV differs from its content hash')
+    else if (!readSource(raw).equals(bytes)) throw new Error('Cached CSV differs from its content hash')
   }
   const output = join(dir,'report.json')
   const json = JSON.stringify(report,null,2) + '\n'
