@@ -3,7 +3,7 @@ import Page from '../../components/Page.astro'
 import { Logo } from '../../components/Logo.tsx'
 import { Facts, Paint } from '../../components/Frame.tsx'
 import { editions, demo } from '../../site/data.ts'
-import { project, pathFor, type Edition } from '../../lib/catalog/search.ts'
+import { project, pathFor, racketName, type Edition } from '../../lib/catalog/search.ts'
 import '../../styles/profile.css'
 
 export function getStaticPaths() {
@@ -14,7 +14,7 @@ interface Props { edition:Edition }
 const {edition:e}:Props = Astro.props
 const item = project(e)
 const context = [e.editionName,e.color==='Unknown'?null:e.color,e.releaseYear].filter(Boolean).join(' ')
-const title = e.brand+' '+e.model+(context?' — '+context:'')+' | Racket Dict'
+const title = racketName(e)+(context?' — '+context:'')+' | Racket Dict'
 const others = editions.filter(other=>other.variantId===e.variantId && other.editionId!==e.editionId)
   .map(project).sort((a,b)=>a.year.localeCompare(b.year))
 const names = {
