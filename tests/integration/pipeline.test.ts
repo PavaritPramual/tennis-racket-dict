@@ -5,6 +5,7 @@ import { inCluster } from './cluster.ts'
 import { importBatch } from '../../src/lib/catalog/import.ts'
 import { inspectQueue, reviewEvidence } from '../../src/lib/catalog/review.ts'
 import { readSnapshot } from '../../src/lib/catalog/snapshot.ts'
+import { readLocalReview } from '../../src/lib/catalog/local-review.ts'
 
 const fixture = () => JSON.parse(readFileSync(new URL('../fixtures/intake.json',import.meta.url),'utf8'))
 const decision = (...actions: unknown[]) => ({reviewer:'Synthetic reviewer',reason:'Unit evidence',actions})
@@ -85,6 +86,7 @@ test('reviewed snapshot exposes only eligible evidence and keeps stable edition 
   demo.rows[0].claims[1].value.variantKey = 'demo'
   await publish(demo)
   assert.equal((await readSnapshot(db)).editions.length,0)
+  assert.equal((await readLocalReview(db)).editions.length,0)
 
   const data = fixture()
   data.source = {...data.source,key:'synthetic-public',usage:'candidate'}
@@ -93,6 +95,10 @@ test('reviewed snapshot exposes only eligible evidence and keeps stable edition 
   const first = async () => (await readSnapshot(db)).editions[0]!
   const snapshot = await readSnapshot(db)
   assert.deepEqual(snapshot.editions.map(e => e.editionId),ids)
+  await review({type:'rights',sourceId,status:'pending'})
+  assert.equal((await readSnapshot(db)).editions.length,0)
+  assert.deepEqual((await readLocalReview(db)).editions.map(e=>e.editionId),ids)
+  await review({type:'rights',sourceId,status:'allowed'})
   assert.deepEqual(snapshot.editions.map(e => e.productCodes),[['SYN-01'],['SYN-01']])
   assert.equal(snapshot.editions.filter(e => e.releaseYear===2025).length,1)
   assert.deepEqual(snapshot,await readSnapshot(db))
@@ -108,6 +114,9 @@ test('reviewed snapshot exposes only eligible evidence and keeps stable edition 
   assert.equal((await first()).images.length,0)
   await review({type:'asset',assetId,permission:'allowed',decision:'approved'})
   assert.equal((await first()).images.length,1)
+  const local = await readLocalReview(db)
+  assert.deepEqual(local.editions[0]!.images,[])
+  assert.equal(local.editions[0]!.price,null)
   await review({type:'asset',assetId,permission:'restricted',decision:'approved'})
   assert.equal((await first()).images.length,0)
 
@@ -132,6 +141,7 @@ test('reviewed snapshot exposes only eligible evidence and keeps stable edition 
   assert.equal(changed.measurements.find(m => m.condition==='strung')?.value,315)
   assert.equal(changed.measurements.find(m => m.condition==='unknown')?.value,310)
   assert.equal(changed.pattern,null)
+  assert.equal((await readLocalReview(db)).editions[0]!.pattern,null)
   assert.equal(changed.price?.cents,19900)
   assert.doesNotMatch(JSON.stringify(changed),/private-locator|Synthetic reviewer|77777|JPY|row_id|raw_record/)
   await assert.rejects(review({type:'price',editionId,claimId:find('foreign'),decision:'approved'}))
@@ -149,4 +159,5 @@ test('reviewed snapshot exposes only eligible evidence and keeps stable edition 
   assert.deepEqual((await readSnapshot(db)).editions.map(e => e.editionId),[ids[1]])
   await review({type:'rights',sourceId,status:'restricted'})
   assert.equal((await readSnapshot(db)).editions.length,0)
+  assert.equal((await readLocalReview(db)).editions.length,0)
 }))

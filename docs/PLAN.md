@@ -9,7 +9,8 @@ Racket Dict is an English-language tennis racket reference. A player can look up
 Open directly on the alphabetical catalogue, sorted by brand and then model. Start in **List** for scanning aligned specifications. Offer **Grid** for recognising paintwork. Keep the result count, order, filters and selected edition consistent between views.
 
 - Search by brand, family, model, verified alias or product code. Preserve meaningful model suffixes and distinguish variants by string pattern. One code may match several editions.
-- Filter by brand, release year, head size (in²), unstrung weight (g) and string pattern (mains × crosses). Count each edition once. Show active filters and offer **Clear filters** even when no results match.
+- Filter by brand, family, release year, head size (in²), length (in), unstrung weight (g) and string pattern (mains × crosses). Count each edition once. Show active filters and offer **Clear filters** even when no results match.
+- Offer inclusive minimum and maximum bounds for numeric filters. Either bound may be blank. Use exact values from the current snapshot as alternatives. Changing a range clears exact choices for that field and vice versa. An unknown observation cannot pass an active numeric filter. Never treat a specimen date as the release year.
 - On wide screens, update results immediately from the sidebar. When space is tight, use a filter panel with a live count. **Show results** applies the draft and **Cancel** leaves the catalogue unchanged.
 - Preview a selected row beside the list on desktop or expand it inline on mobile. Mark the selection in Grid as well. Keep it while it matches the applied filters and clear it when it no longer matches. **View details** opens the edition page.
 

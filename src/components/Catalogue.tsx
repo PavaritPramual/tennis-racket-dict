@@ -51,7 +51,12 @@ function Preview({item}:{item:Item}) {
     <div className="byline"><b>{item.brand}</b><span>{item.year}</span></div>
     <h2>{item.model}</h2>
     <Paint item={item}/>
-    <Photo item={item}/>
+    {item.image ? <Photo item={item}/> :
+      <dl className="overview">
+        <div><dt>Family</dt><dd>{item.family}</dd></div>
+        <div><dt>Length</dt><dd>{item.length}</dd></div>
+        {!!item.productCodes.length && <div><dt>Product code</dt><dd>{item.productCodes.join(', ')}</dd></div>}
+      </dl>}
     <Facts item={item}/>
     <a className="primary" href={pathFor(item.editionId)} onClick={()=>remember(item.editionId)}>
       View details <span aria-hidden="true">→</span>
@@ -146,7 +151,7 @@ function Browse({items}:{items:Item[]}) {
               <button className="row" data-edition={item.editionId} aria-pressed={picked}
                 onClick={()=>update({selected:picked?'':item.editionId})}>
                 {picked && <span className="tick" aria-hidden="true">✓</span>}
-                {grid && <Photo item={item}/>}
+                {grid && item.image && <Photo item={item}/>}
                 <span className="name"><b>{item.brand} {item.model}</b><Paint item={item}/></span>
                 <span className="year">{item.year}</span>
                 {grid ? <Facts item={item}/> : <>

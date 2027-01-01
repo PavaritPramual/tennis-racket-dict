@@ -33,17 +33,23 @@ function Bounds({name,filters,apply,values}:Omit<Props,'items'> & {name:Numeric,
 }
 
 export function Choices({items,filters,apply}:Props) {
+  const [expanded,setExpanded] = useState<Partial<Record<Field,boolean>>>({})
   return fields.map(key=>{
     const values = options(items,key)
     if (!values.length) return null
+    const visible = expanded[key] ? values : values.filter((value,index)=>index<6 || filters[key]?.includes(value))
     return <details key={key} open={['brand','head','year'].includes(key)}>
       <summary>{facets[key]}</summary>
       {key in units && <Bounds name={key as Numeric} filters={filters} apply={apply} values={values}/>}
       <div className="checks">
-        {values.map(value=><label key={value}>
+        {visible.map(value=><label key={value}>
           <input type="checkbox" checked={filters[key]?.includes(value) ?? false}
             onChange={()=>apply(toggle(filters,key,value))}/>{value}
         </label>)}
+        {values.length>6 && <button type="button" aria-expanded={!!expanded[key]}
+          onClick={()=>setExpanded({...expanded,[key]:!expanded[key]})}>
+          {expanded[key]?'Show fewer':'Show all '+values.length}
+        </button>}
       </div>
     </details>
   })
