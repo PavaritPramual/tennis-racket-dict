@@ -12,6 +12,22 @@ const item: Edition = {
 const a = project(item)
 const b = project({...item,editionId:'10',releaseYear:2025,color:'Mint'})
 const c = project({...item,editionId:'11',releaseYear:2025,color:'Blue',limitedStatus:'limited'})
+test('historical filters support open bounds, decimals, URL state and unresolved data',()=>{
+  const all = [{...a,head:'67 in²',year:'Unknown',length:'26.875 in'},
+    {...b,head:'90 in²',year:'2003',length:'27 in'},{...c,head:'125 in²',year:'1983'},a]
+  const find = (q:string)=>{
+    const state=parseState(q,all)
+    assert.deepEqual(parseState(encodeState(state),all),state)
+    return results(all,'',state.filters,'Brand A–Z')
+  }
+  assert.equal(find('?headMax=90').length,2)
+  assert.equal(find('?headMin=80&headMax=92&yearMax=2005')[0]?.head,'90 in²')
+  assert.equal(find('?headMin=110')[0]?.head,'125 in²')
+  assert.equal(find('?lengthMax=26.9')[0]?.length,'26.875 in')
+  assert.equal(find('?headMax=90&yearMin=1900').length,1)
+  assert.equal(find('?headMin=91&headMax=85').length,0)
+  assert.equal(find('?headMin=NaN&headMax=-90').length,4)
+})
 test('shared codes, suffixes, same-year releases and combined filters', () => {
   const all = [a,b,c]
   for (const q of ['AB02','Alder 100D','test d+','Arc 100 D']) assert.equal(results(all,q,{},'Brand A–Z').length,3)

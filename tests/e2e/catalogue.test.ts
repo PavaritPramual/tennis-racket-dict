@@ -71,6 +71,7 @@ test('shared code, filters, selection, reset and limited colourway',async()=>{
   await search.fill('RI-102')
   assert.equal(await rows(page).count(),2)
   assert.match(await page.locator('.grid').innerText(),/Club Edition/)
+  await page.locator('.sidebar summary').filter({hasText:'Unstrung weight'}).click()
   await page.getByRole('checkbox',{name:'320 g'}).check()
   assert.equal(await rows(page).count(),0)
   await button(page,'Clear filters').click()
