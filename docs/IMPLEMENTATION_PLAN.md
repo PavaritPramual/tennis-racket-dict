@@ -37,7 +37,7 @@ The [pipeline guide](./DATA_PIPELINE.md) covers the local v0.3.0 commands and [i
 2. **Automated collectors**. Fetch permitted sources with explicit limits, capture versions and retain evidence for review.
 3. **Normalisation and edition matching**. Resolve model aliases, generations, years, suffixes and colours. Require review for ambiguous cases.
 4. **Statistical aggregation**. Separate stringing conditions and independent measurements. Report supported swingweight ranges and medians without inventing tolerances.
-5. **Quality and incremental sync**. Track changes and missing facts, isolate failures and verify repeat runs before release.
+5. **[Quality and incremental sync](./DATA_PIPELINE.md#quality-reporting-and-incremental-sync)**. Verify gap and conflict reports, candidate evidence, additions, changes and removals. Replay unchanged files without rewriting reports. Check failure isolation and recovery before release.
 
 These are work items within v0.5.0. Align package versions on the release branch once the milestone passes verification.
 
