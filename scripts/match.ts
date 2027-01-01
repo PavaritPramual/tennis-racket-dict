@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { snapshotSchema } from '../src/lib/catalog/snapshot.ts'
+import { readCatalogue } from './quality.ts'
 import { createMatcher } from '../src/lib/catalog/matching.ts'
 import type { collectSpecs } from '../src/lib/catalog/collect.ts'
 import { verifiedCollection, type Feed } from './collect.ts'
-import { digest, replaceFile } from './source-files.ts'
+import { digest, encode, save } from './source-files.ts'
 
 type RecordSpec = ReturnType<typeof collectSpecs>[number]
 type Result = ReturnType<ReturnType<typeof createMatcher>>
@@ -29,10 +29,41 @@ function counts(rows:Result[]) {
 }
 
 export async function runMatching(root:string, sources?:readonly Feed[]) {
-  const bytes = readFileSync(join(root,'private/local-review.json'))
-  const {editions} = snapshotSchema.parse(JSON.parse(bytes.toString('utf8')))
-  const {inputs,names,collectionSha256,discoverySha256} = await verifiedCollection(root,sources)
-  const match = createMatcher(editions)
+  const catalogue = readCatalogue(root)
+  const {output,changed,report} = writeMatches(root,catalogue,await verifiedCollection(root,sources))
+  return {output,changed,...report.summary}
+}
+
+// Reuse only the comparison, never a previous source key, locator or CSV row number.
+function readCache(output:string, hash?:string) {
+  const cache = new Map<string,Result>()
+  if (!hash || !existsSync(output)) return cache
+  const bytes = readFileSync(output)
+  if (digest(bytes)!==hash) return cache
+  const {records,discovery} = JSON.parse(bytes.toString('utf8')) as {records:Result[],discovery:Result[]}
+  for (const {input,normalised,status,proposedEditionId,comparisons} of [...records,...discovery]) {
+    cache.set(JSON.stringify(input),{input,normalised,status,proposedEditionId,comparisons})
+  }
+  return cache
+}
+
+export function writeMatches(root:string, {editions,catalogueSha256}:ReturnType<typeof readCatalogue>,
+  {inputs,names,collectionSha256,discoverySha256}:Awaited<ReturnType<typeof verifiedCollection>>, hash?:string) {
+  const dir = join(root,'private/matching')
+  const output = join(dir,'report.json')
+  const cache = readCache(output,hash)
+  let matcher:ReturnType<typeof createMatcher> | undefined
+  const work = {reused:0,compared:0}
+  function match(input:Result['input']) {
+    const previous = cache.get(JSON.stringify(input))
+    if (previous) {
+      work.reused++
+      return previous
+    }
+    work.compared++
+    matcher ??= createMatcher(editions)
+    return matcher(input)
+  }
   const records = inputs.flatMap(({source,records})=>records.map(r=>({
     sourceKey:source.key,locator:r.id,...match(evidence(r)),
   })))
@@ -45,16 +76,13 @@ export async function runMatching(root:string, sources?:readonly Feed[]) {
     discoveryNames:discoverySha256 ? counts(discovery) : null,
   }
   const report = {
-    schemaVersion:1,catalogueSha256:digest(bytes),collectionSha256,discoverySha256,summary,
+    schemaVersion:1,catalogueSha256,collectionSha256,discoverySha256,summary,
     sources:inputs.map(({source,intake})=>({source,intake})),records,discovery,
   }
-  const dir = join(root,'private/matching')
   mkdirSync(dir,{recursive:true})
-  const output = join(dir,'report.json')
-  const json = JSON.stringify(report,null,2) + '\n'
-  const changed = !existsSync(output) || readFileSync(output,'utf8') !== json
-  if (changed) replaceFile(output,json)
-  return {output,changed,...summary}
+  const json = encode(report)
+  const changed = save(output,json)
+  return {output,changed,report,work,matchingSha256:digest(json)}
 }
 
 if (import.meta.main) {
