@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { collectSpecs, type Collector } from '../src/lib/catalog/collect.ts'
 import { discover, keyFor } from '../src/lib/catalog/discovery.ts'
 import { parseBatch, type Batch } from '../src/lib/catalog/input.ts'
-import { digest, download, readSource, replaceFile } from './source-files.ts'
+import { digest, download, encode, readSource, replaceFile, save } from './source-files.ts'
 
 export type Feed = {
   key:Collector, repo:string, publisher:string, version:string, path:string,
@@ -51,19 +51,11 @@ async function capture(file:string, url:string, hash:string, offline:boolean) {
   return bytes
 }
 
-function save(file:string, data:string) {
-  if (existsSync(file) && readFileSync(file,'utf8') === data) return false
-  replaceFile(file,data)
-  return true
-}
-
 async function prepareCollection(root:string, offline:boolean, sources:readonly Feed[]) {
   const discovery = discoveryIndex(root)
   const dir = join(root,'private/collection')
-  const reports = []
-  const inputs = []
   const matches = new Set<string>()
-  for (const feed of sources) {
+  async function prepareFeed(feed:Feed) {
     const {key,repo,version,publisher,sha256,licenseSha256,provenance} = feed
     const captureDir = key + '-' + version
     const folder = join(dir,captureDir)
@@ -80,7 +72,6 @@ async function prepareCollection(root:string, offline:boolean, sources:readonly 
     }
     const {hash} = parseBatch(batch)
     const intake = captureDir + '/intake-' + hash + '.json'
-    inputs.push({intake,source:batch.source,records,batch})
     const candidates = records.map(({claims,...row})=>{
       const name = keyFor(row.brand,row.model)
       const discoveryRecords = discovery?.index.get(name) ?? []
@@ -92,22 +83,43 @@ async function prepareCollection(root:string, offline:boolean, sources:readonly 
       swingweights:records.filter(r=>r.claims.some(c=>c.field==='swingweight')).length,
       matchingRecords:discovery ? candidates.filter(r=>r.discoveryRecords.length).length : null,
     }
-    reports.push({summary, source:batch.source, sha256, licenseSha256, provenance, intake, candidates})
+    return {
+      input:{key,intake,source:batch.source,records,batch},
+      report:{summary,source:batch.source,sha256,licenseSha256,provenance,intake,candidates},
+    }
   }
 
+  const ready = []
+  const failures:string[] = []
+  for (const feed of sources) {
+    try {
+      ready.push(await prepareFeed(feed))
+    } catch (error) {
+      const issue = error instanceof z.ZodError ? 'Invalid input at '+error.issues[0]?.path.join('.') :
+        error instanceof Error ? error.message : 'Collection failed'
+      failures.push(feed.key+'@'+feed.version+': '+issue)
+    }
+  }
+  if (failures.length) throw new Error(failures.join('\n'))
+  const reports = ready.map(r=>r.report)
+  const inputs = ready.map(r=>r.input)
   const output = join(dir,'report.json')
   const matchedNames = discovery ? matches.size : null
   const report = {schemaVersion:1, discoverySha256:discovery?.sha256 ?? null, matchedNames, reports}
   return {dir, output, report, inputs, names:discovery?.names ?? []}
 }
 
-const encode = (data:unknown) => JSON.stringify(data,null,2) + '\n'
-
-export async function runCollection(root:string, offline:boolean, sources:readonly Feed[] = feeds) {
-  const {dir,output,report,inputs} = await prepareCollection(root,offline,sources)
+export async function refreshCollection(root:string, offline:boolean, sources:readonly Feed[] = feeds) {
+  const {dir,output,report,inputs,names} = await prepareCollection(root,offline,sources)
   for (const {intake,batch} of inputs) save(join(dir,intake),encode(batch))
   // Only switch the active report when every feed and batch has passed validation.
-  const changed = save(output,encode(report))
+  const manifest = encode(report)
+  const changed = save(output,manifest)
+  return {output,changed,report,inputs,names,discoverySha256:report.discoverySha256,collectionSha256:digest(manifest)}
+}
+
+export async function runCollection(root:string, offline:boolean, sources?:readonly Feed[]) {
+  const {output,changed,report} = await refreshCollection(root,offline,sources)
   return {output,changed,matchedNames:report.matchedNames,feeds:report.reports.map(r=>r.summary)}
 }
 

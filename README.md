@@ -31,6 +31,8 @@ Run `npm run data:collect` on the host to fetch and validate the two pinned spec
 
 With a private review snapshot and completed collection, run `npm run data:match`. The [matching guide](docs/DATA_PIPELINE.md#normalisation-and-edition-matching) explains the offline comparison and the review statuses in `private/matching/report.json`. Even a supported proposal requires review before linking evidence to an edition.
 
+Run `npm run data:quality` to inspect missing and disputed specifications by edition. Use `npm run data:sync` to refresh the private reports offline, reuse unchanged comparisons and find candidate evidence for missing facts. See [quality reporting and incremental sync](docs/DATA_PIPELINE.md#quality-reporting-and-incremental-sync) for inputs, change tracking and recovery.
+
 ## Switching sessions
 
 Continue in the same checkout with one active writer. The agent checks Git and [HANDOFF.md](HANDOFF.md) before editing. No special prompt or command is needed to switch accounts on the same computer.

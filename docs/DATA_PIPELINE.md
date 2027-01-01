@@ -2,6 +2,31 @@
 
 The v0.5.0 tools discover names and collect candidate specifications on the host. The v0.3.0 intake workflow stores evidence in PostgreSQL after a separate import. Curators review claims, edition identity and rights before export. Neither workflow publishes a site or converts currencies.
 
+## Quality reporting and incremental sync
+
+Run these host commands from the repository root with a validated `private/local-review.json`. They work on local files without database credentials, AI services or a running site. The snapshot is only as current as the last authorised `data:local` export. Keep one writer at a time.
+
+| Command | Result |
+| --- | --- |
+| `npm run data:quality` | Check the snapshot alone. Read the coverage table and `private/quality/report.json` for gaps by edition. |
+| `npm run data:sync` | Check the archived sources offline, refresh collection, matching and quality, then save the latest successful comparison in `private/sync/report.json`. |
+| `npm run data:sync -- --fetch-missing` | Allow downloads of missing pinned collector files under the [collector limits](#automated-collectors). Existing invalid files still fail validation. |
+| `node --test tests/integration/collect.test.ts tests/integration/discovery.test.ts` | Exercise offline replay, incremental changes, corrupted inputs and recovery with fixtures and simulated downloads. |
+
+For the first sync, use [discovery](#dataset-discovery) first if a name queue is wanted. The sync reads the CSV selected by the discovery report and checks its digest. It never selects a different dataset or refreshes the standalone discovery report. Run discovery again to change the selected CSV or refresh its own comparison. A missing discovery report after a previous sync with a CSV stops the run. For a new upstream version, review and update the pins before fetching. There is no background polling.
+
+### Reading the reports
+
+- **Quality** covers year, colour, head size, length, pattern, beam, stiffness and separate strung and unstrung weight, balance and swingweight. Each of the 13 fields is known, missing or under review. Unknown stringing conditions are flagged separately and cannot fill either condition. A verified range counts as known. `withoutSwingweight` counts editions with no reading under any condition. Missing fields guide research and do not imply an invalid edition. The private snapshot intentionally omits images and prices.
+- **Review leads** list only missing fields with a corresponding candidate claim on a supported collector match. `possibleFields` counts distinct edition and field pairs across sources. Use `sourceKey` and `locator` to inspect the intake and the [matching report](#normalisation-and-edition-matching). Resolve conflicts, verify the exact edition, check original sources and review rights before accepting any claim. Discovery names alone never produce leads.
+- **Changes** are relative to the previous successful sync. The first run establishes a baseline with `changes: null`. Inspect added, changed and removed editions by ID, source rows by feed and locator across revisions, and names by normalised brand and model. `changes.fields` shows before and after values for the tracked fields on retained editions. Source record digests cover the collected values even when a field does not affect matching. Removed entries are signals for review. Sync never deletes evidence, edits the catalogue, imports to PostgreSQL or publishes data.
+
+### Replay and recovery
+
+Every run validates the snapshot, notices, archived bytes and parsed batches. The [sync script](../scripts/sync.ts) regenerates derived intake files from validated originals. It reuses a comparison only when the catalogue, matching code, previous report digest and comparison input agree. It always takes source references from the current inputs. Catalogue or matcher changes trigger a full comparison because even a new alias can change an existing match. Damaged matching output is rebuilt. The console shows the work performed on this run. An unchanged run preserves the prior report and its last change list.
+
+The collectors check each feed independently and report failures by feed and version. A failed feed prevents a partial collection becoming active. Successful downloads remain cached. Each report is replaced atomically, with the sync checkpoint written last. A later disk failure can leave earlier stage files ahead of the checkpoint. Resolve the error and rerun sync before using them. Restore a damaged checkpoint from a trusted local backup. Keep all reports and raw evidence private.
+
 ## Normalisation and edition matching
 
 After discovery and collection, run `npm run data:match` on the host. This offline command compares both queues against a validated `private/local-review.json`. It reconstructs the expected source records from pinned local files, checks both intake batches and the collection manifest, and reads the original discovery CSV when available. If the discovery input changes, refresh collection with `npm run data:collect -- --offline` first. The matcher never downloads, imports, approves, edits the snapshot or writes to PostgreSQL.
