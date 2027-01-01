@@ -27,6 +27,10 @@ Run `npm run data:discover` to compare the pinned dataset with the current priva
 
 Run `npm run data:collect` on the host to fetch and validate the two pinned specification datasets. Run discovery first for name comparisons. Inspect `private/collection/report.json` and the referenced candidate files. Use `npm run data:collect -- --offline` to repeat without network access. The [collector guide](docs/DATA_PIPELINE.md#automated-collectors) explains measurement conditions, attribution and review limits. No PostgreSQL writes or site changes occur during collection.
 
+## Compare candidates with editions
+
+With a private review snapshot and completed collection, run `npm run data:match`. The [matching guide](docs/DATA_PIPELINE.md#normalisation-and-edition-matching) explains the offline comparison and the review statuses in `private/matching/report.json`. Even a supported proposal requires review before linking evidence to an edition.
+
 ## Switching sessions
 
 Continue in the same checkout with one active writer. The agent checks Git and [HANDOFF.md](HANDOFF.md) before editing. No special prompt or command is needed to switch accounts on the same computer.

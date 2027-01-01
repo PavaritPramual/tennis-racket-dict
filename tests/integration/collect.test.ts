@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runCollection, type Feed } from '../../scripts/collect.ts'
 import { runDiscovery } from '../../scripts/discover.ts'
+import { runMatching } from '../../scripts/match.ts'
 import { digest, download } from '../../scripts/source-files.ts'
 import { parseBatch } from '../../src/lib/catalog/input.ts'
 
@@ -70,4 +71,47 @@ test('reject HTTP failures and enforce the streaming size cap',async t=>{
   await assert.rejects(download('https://example.invalid/data'),/HTTP 429/)
   mock.mock.mockImplementation(async ()=>new Response(new Uint8Array(4*1024*1024+1)))
   await assert.rejects(download('https://example.invalid/data'),/exceeds/)
+})
+
+test('offline matching traces both queues and preserves the previous report on invalid input',async t=>{
+  const {root,fetch} = workspace(t)
+  const csv = join(root,'fixture.csv')
+  writeFileSync(csv,'racquet_brands,racquet_models\nAlder,Arc\nAlder,Arc Plus\n')
+  await runDiscovery(root,[csv,'--without-catalogue'])
+  const manifest = (await runCollection(root,false,[feed])).output
+  const snapshot = join(root,'private/local-review.json')
+  const source = {url:'https://example.invalid/racket',credit:null}
+  const edition = {
+    editionId:'7',variantId:'4',brand:'Alder',family:'Arc',model:'Arc',color:'Navy',
+    releaseYear:2024,editionName:null,limitedStatus:'standard',aliases:[],productCodes:[],
+    pattern:{mains:16,crosses:19},patternSources:[source],patternUnderReview:false,
+    measurements:[{field:'length',unit:'in',condition:'unknown',value:27,status:'verified',sources:[source]}],
+    source,images:[],price:null,
+  }
+  const input = JSON.stringify({schemaVersion:1,editions:[edition,{...edition,editionId:'8',model:'Arc+'}]})
+  writeFileSync(snapshot,input)
+  const first = await runMatching(root,[feed])
+  const prior = readFileSync(first.output,'utf8')
+  const report = JSON.parse(prior)
+  assert.equal(first.supportedEditions,1)
+  assert.equal(first.discoveryNames?.review,2)
+  assert.deepEqual(report.discovery[1].records,[3])
+  assert.equal(report.discovery[1].proposedEditionId,'8')
+  assert.equal(report.records[0].locator,'arc')
+  assert.equal(report.records[0].proposedEditionId,'7')
+  assert.equal(report.records[1].status,'conflict')
+  assert.deepEqual(report.records[1].comparisons[0].differences.length,{observed:27.5,expected:27})
+  assert.equal((await runMatching(root,[feed])).changed,false)
+  assert.equal(readFileSync(snapshot,'utf8'),input)
+  const batch = join(root,'private/collection',report.sources[0].intake)
+  const original = readFileSync(batch)
+  writeFileSync(batch,'{}')
+  await assert.rejects(runMatching(root,[feed]),/Collection differs/)
+  writeFileSync(batch,original)
+  writeFileSync(manifest,'{}')
+  await assert.rejects(runMatching(root,[feed]),/Collection differs/)
+  writeFileSync(snapshot,'{}')
+  await assert.rejects(runMatching(root,[feed]),{name:'ZodError'})
+  assert.equal(readFileSync(first.output,'utf8'),prior)
+  assert.equal(fetch.mock.callCount(),2)
 })

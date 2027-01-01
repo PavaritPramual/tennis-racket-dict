@@ -29,6 +29,7 @@
     "data:coverage": "node scripts/coverage.ts",
     "data:discover": "node scripts/discover.ts",
     "data:collect": "node scripts/collect.ts",
+    "data:match": "node scripts/match.ts",
     "data:test": "node --test tests/integration/pipeline.test.ts",
     "db:config": "docker compose config --quiet",
     "db:up": "docker compose up -d --wait --wait-timeout 90 db",

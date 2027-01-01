@@ -45,16 +45,21 @@ function compare(input:Candidate, name:Name, target:Target) {
   const {edition:e,via,finish} = target
   const agreements:string[] = []
   const conflicts:string[] = []
+  const differences:Record<string,{observed:number|string, expected:number|string}> = {}
+  function disagree(field:string, observed:number|string, expected:number|string) {
+    conflicts.push(field)
+    differences[field] = {observed, expected}
+  }
   const warnings:string[] = []
   const year = input.modelYear ?? name.year
-  if (name.year && input.modelYear && name.year !== input.modelYear) conflicts.push('source-year')
+  if (name.year && input.modelYear && name.year !== input.modelYear) disagree('source-year',name.year,input.modelYear)
   if (!year || !e.releaseYear) warnings.push('year-unknown')
-  else if (year !== e.releaseYear) conflicts.push('year')
+  else if (year !== e.releaseYear) disagree('year',year,e.releaseYear)
   else agreements.push('year')
 
-  const generation = target.name.generation ?? normaliseName(e.brand,e.model).generation
+  const generation = normaliseName(e.brand,e.model).generation ?? target.name.generation
   if (generation && name.generation) {
-    if (generation !== name.generation) conflicts.push('generation')
+    if (generation !== name.generation) disagree('generation',name.generation,generation)
     else agreements.push('generation')
   } else if (generation || name.generation) warnings.push('generation-unknown')
   if (finish) agreements.push('finish-label')
@@ -62,7 +67,7 @@ function compare(input:Candidate, name:Name, target:Target) {
 
   let corroborating = 0
   function check(field:string, observed:number|string, expected:number|string) {
-    if (observed !== expected) conflicts.push(field)
+    if (observed !== expected) disagree(field,observed,expected)
     else {
       agreements.push(field)
       corroborating++
@@ -82,7 +87,7 @@ function compare(input:Candidate, name:Name, target:Target) {
   }
   if (corroborating < 2) warnings.push('limited-spec-evidence')
   return {editionId:e.editionId, model:e.model, releaseYear:e.releaseYear, color:e.color,
-    editionName:e.editionName, via, finish, agreements, conflicts, warnings}
+    editionName:e.editionName, via, finish, agreements, conflicts, differences, warnings}
 }
 
 export function createMatcher(editions:readonly Edition[]) {
@@ -109,6 +114,6 @@ export function createMatcher(editions:readonly Edition[]) {
     const only = viable.length === 1 ? viable[0] : undefined
     const status = !comparisons.length ? 'unmatched' : !viable.length ? 'conflict' :
       !only ? 'ambiguous' : only.warnings.length ? 'review' : 'supported'
-    return {input,normalised:name,status,proposedEditionId:only?.editionId ?? null,comparisons}
+    return {input,normalised:name,status,proposedEditionId:only?.editionId ?? null,comparisons} as const
   }
 }
