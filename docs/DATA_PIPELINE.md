@@ -67,6 +67,10 @@ Each review file is a strict object with a reviewer, reason and nonempty actions
 5. To register an image, use an `image` action with `editionId`, `sourceId`, `path` such as `/images/rackets/example.webp` and `alt`. An `asset` action takes the returned `assetId`, `permission` and `decision`. Image permission and source rights must both be allowed. Only references are exported. The site build must verify the actual file separately.
 6. Decisions are `pending`, `approved` or `rejected`. The latest event for an edition, claim link, selected price or asset wins. Revoke an edition with a rejection and `publicExport: false`. Repeat export after any change. A revoked claim for one edition leaves another edition's link intact.
 
+## Local review
+
+`npm run data:local` writes `private/local-review.json` from a read-only transaction on the development database. The [local query](../src/lib/catalog/local-review.ts) requires accepted batches, matched rows, candidate sources, current factual approvals and an exact identity match. It includes pending rights for private inspection. Restricted sources, internal examples, images and prices are excluded. This command leaves publication decisions and the approved snapshot untouched. Re-run it after changes and rebuild the local review with `npm run build:demo`. Do not upload private snapshots or preview directories.
+
 ## Output boundary
 
 The CLI opens a repeatable-read, read-only transaction and switches to the no-login role `racket_snapshot_reader` for the four approved views in the `catalogue` schema. It uses the existing local admin login to establish the session. This role restriction applies to the export queries only. Do not give the site builder a database login. For a restore into a fresh cluster, provision the NOLOGIN role before restoring the dump's grants. Migration 003 creates it during normal initial setup on the project's dedicated cluster.

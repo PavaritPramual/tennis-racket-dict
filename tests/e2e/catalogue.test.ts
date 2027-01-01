@@ -9,7 +9,7 @@ import { preview } from '../fixtures/preview.ts'
 
 const types:Record<string,string> = {'.css':'text/css','.html':'text/html','.js':'text/javascript',
   '.png':'image/png','.json':'application/json'}
-const root = '.catalogue/preview'
+const root = '.catalogue/fixture-site'
 const server = createServer((req,res)=>{
   let path = new URL(req.url!,'http://localhost').pathname
   if (path.endsWith('/')) path+='index.html'
@@ -57,6 +57,25 @@ test('output gate rejects extra pages and preview data in approved output',()=>{
   assert.throws(()=>verifySite(root,preview.editions,false),/Preview content/)
 })
 
+test('typed ranges replace exact filters, survive reload and support a single bound',async()=>{
+  const page = await visit(1440)
+  const head = page.getByRole('spinbutton',{name:'Head size max'})
+  await head.fill('97')
+  assert.equal(await rows(page).count(),4)
+  await page.getByRole('spinbutton',{name:'Release year min'}).fill('2025')
+  assert.equal(await rows(page).count(),2)
+  await page.reload()
+  await head.waitFor()
+  assert.equal(await head.inputValue(),'97')
+  assert.equal(await rows(page).count(),2)
+  await page.getByRole('checkbox',{name:'104 in²'}).check()
+  assert.equal(await head.inputValue(),'')
+  assert.equal(await rows(page).count(),1)
+  await button(page,'Clear filters').click()
+  assert.equal(await rows(page).count(),21)
+  await page.close()
+})
+
 test('shared code, filters, selection, reset and limited colourway',async()=>{
   const page = await visit(1440)
   const search = page.getByRole('searchbox')
@@ -71,7 +90,9 @@ test('shared code, filters, selection, reset and limited colourway',async()=>{
   await search.fill('RI-102')
   assert.equal(await rows(page).count(),2)
   assert.match(await page.locator('.grid').innerText(),/Club Edition/)
-  await page.locator('.sidebar summary').filter({hasText:'Unstrung weight'}).click()
+  const weights = page.locator('.sidebar details').filter({hasText:'Unstrung weight'})
+  await weights.locator('summary').click()
+  await weights.getByRole('button',{name:/Show all/}).click()
   await page.getByRole('checkbox',{name:'320 g'}).check()
   assert.equal(await rows(page).count(),0)
   await button(page,'Clear filters').click()

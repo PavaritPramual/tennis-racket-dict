@@ -4,10 +4,13 @@ export const swatches = new Map(Object.entries({
   'Olive Green':'#719982', 'Midnight Navy':'#293755', 'Clay Red':'#c84128',
   'Slate Blue':'#567592', 'Cobalt Blue':'#1c53aa', Lemon:'#d3df32', Coral:'#ed6857',
   Graphite:'#393a40', Burgundy:'#87203d', Ivory:'#e6dfc9', Sand:'#bc9467',
+  'Metallic blue/Midnight blue':'#244d82', 'Blast Blue':'#3985c4',
+  'Grayish Blue':'#839aaf', 'Grayish White':'#dedfdc',
 }))
 
 export function Paint({item}:{item:Item}) {
   const color = swatches.get(item.color)
+  if (item.color==='Unknown') return <span className="paint">{item.editionName ?? item.family+' series'}</span>
   return <span className="paint">
     {color && <i style={{backgroundColor:color}}/>}
     {item.color}{item.editionName ? ' — '+item.editionName : item.limited ? ' (Limited)' : ''}

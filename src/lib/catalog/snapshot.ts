@@ -58,7 +58,7 @@ function measurements(facts: Fact[]) {
   })
 }
 
-function specs(facts: Fact[]) {
+export function specs(facts: Fact[]) {
   const values = (field:string) => distinct(facts.filter(f => f.field===field).map(f => f.raw_value))
   const patterns = values('pattern')
   const pattern = patterns.length===1 ? patterns[0]!.split('x').map(Number) : null

@@ -7,7 +7,9 @@ The agent checks [AGENTS.md](AGENTS.md), the latest request, `git status --short
 ## Last verified milestone
 
 - Local release `v0.4.0` adds the Club Green catalogue and static edition profiles to the v0.3.0 [data pipeline](docs/DATA_PIPELINE.md). TypeScript, Astro diagnostics, 11 unit tests, six Chrome tests and both builds passed. Mobile checks used 348 px and 390 px viewports in desktop Chrome. See [local commands](README.md#browse-locally).
-- `npm run demo` uses 21 fictional editions on port 4322. Keep the working files under `.catalogue/` private. Only the verified `dist/` output from `npm run build` is a future deployment candidate.
+- After v0.4.0, development moved to Racket Dict with numeric ranges and a local review catalogue. The development database contains 43 entries across six brands from 20 source documents. Six entries describe museum specimens. Source rights remain pending and all public export flags are off.
+- Use `npm run demo` to build and serve the local review at 127.0.0.1:4322. Refresh its ignored snapshot with `npm run data:local` only when authorised. Keep `private/` and `.catalogue/` local. Browser tests use a separate fictional build. Only verified `dist/` from `npm run build` is a future deployment candidate.
+- Latest checks passed with 12 unit tests, three isolated PostgreSQL tests and seven Chrome tests. The local review showed eight records at or below 90 in². Some weights, colours and release dates need stronger evidence. Keep pending records private.
 - The last local [snapshot](src/lib/catalog/snapshot.ts) used schema version 1 with zero eligible editions. Check the ignored file `data/approved/catalogue.json` before relying on it. Keep synthetic preview data separate from approved data. [Pricing](docs/PRICING.md) allows direct manufacturer USD launch prices only.
 - The Windows development setup uses Docker PostgreSQL on `127.0.0.1:5433`. A separate Windows service uses 5432. Verify the target before any database work. Credentials, the database volume, backups and generated exports stay outside Git.
 

@@ -4,6 +4,7 @@ import { parseEnv } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { readSnapshot, saveSnapshot } from '../src/lib/catalog/snapshot.ts'
 import { Client } from 'pg'
+import { readLocalReview } from '../src/lib/catalog/local-review.ts'
 import { importBatch } from '../src/lib/catalog/import.ts'
 import { parseBatch } from '../src/lib/catalog/input.ts'
 import { inspectQueue, reviewEvidence } from '../src/lib/catalog/review.ts'
@@ -19,7 +20,7 @@ function localClient() {
 
 const [command, file] = process.argv.slice(2)
 try {
-  if (!file && command !== 'queue' && command !== 'export') throw new Error('Provide a JSON file')
+  if (!file && !['queue','export','local'].includes(command ?? '')) throw new Error('Provide a JSON file')
   const input: unknown = file ? JSON.parse(readFileSync(file,'utf8')) : undefined
   if (command === 'validate') {
     const data = parseBatch(input)
@@ -31,7 +32,10 @@ try {
       if (command === 'import') console.log(await importBatch(db,input))
       else if (command === 'review') console.log(await reviewEvidence(db,input))
       else if (command === 'queue') console.log(JSON.stringify(await inspectQueue(db),null,2))
-      else if (command === 'export') {
+      else if (command === 'local') {
+        const path = fileURLToPath(new URL('../private/local-review.json',import.meta.url))
+        console.log({path,editions:saveSnapshot(path,await readLocalReview(db))})
+      } else if (command === 'export') {
         const path = fileURLToPath(new URL('../data/approved/catalogue.json',import.meta.url))
         console.log({path,editions:saveSnapshot(path,await readSnapshot(db))})
       }
