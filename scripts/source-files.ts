@@ -1,7 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 
 export const digest = (data:Buffer | string) => createHash('sha256').update(data).digest('hex')
+export const encode = (data:unknown) => JSON.stringify(data,null,2) + '\n'
+
+export function save(file:string, data:string) {
+  if (existsSync(file) && readFileSync(file,'utf8') === data) return false
+  replaceFile(file,data)
+  return true
+}
 const limit = 4 * 1024 * 1024
 
 export function readSource(file:string) {

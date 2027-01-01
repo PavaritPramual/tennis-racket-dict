@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { collectSpecs, type Collector } from '../src/lib/catalog/collect.ts'
 import { discover, keyFor } from '../src/lib/catalog/discovery.ts'
 import { parseBatch, type Batch } from '../src/lib/catalog/input.ts'
-import { digest, download, readSource, replaceFile } from './source-files.ts'
+import { digest, download, encode, readSource, replaceFile, save } from './source-files.ts'
 
 export type Feed = {
   key:Collector, repo:string, publisher:string, version:string, path:string,
@@ -51,12 +51,6 @@ async function capture(file:string, url:string, hash:string, offline:boolean) {
   return bytes
 }
 
-function save(file:string, data:string) {
-  if (existsSync(file) && readFileSync(file,'utf8') === data) return false
-  replaceFile(file,data)
-  return true
-}
-
 async function prepareCollection(root:string, offline:boolean, sources:readonly Feed[]) {
   const discovery = discoveryIndex(root)
   const dir = join(root,'private/collection')
@@ -100,8 +94,6 @@ async function prepareCollection(root:string, offline:boolean, sources:readonly 
   const report = {schemaVersion:1, discoverySha256:discovery?.sha256 ?? null, matchedNames, reports}
   return {dir, output, report, inputs, names:discovery?.names ?? []}
 }
-
-const encode = (data:unknown) => JSON.stringify(data,null,2) + '\n'
 
 export async function runCollection(root:string, offline:boolean, sources:readonly Feed[] = feeds) {
   const {dir,output,report,inputs} = await prepareCollection(root,offline,sources)
